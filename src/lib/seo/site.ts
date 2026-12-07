@@ -9,6 +9,33 @@ export const SITE_DESCRIPTION =
 /** Slug da carta de exemplo: fica fora do Google e do sitemap (não é um restaurante real). */
 export const DEMO_SLUG = 'demo';
 
+/**
+ * Cartas que ficam fora do Google (sem índice, sem sitemap, sem dados estruturados), mas continuam
+ * acessíveis por link. Ex.: uma carta montada para mostrar a um restaurante antes de ele aceitar.
+ * Liga-se com `settings.hideFromSearch = true` na base de dados.
+ */
+export function isHiddenFromSearch(settings: unknown): boolean {
+  return (
+    typeof settings === 'object' &&
+    settings !== null &&
+    !Array.isArray(settings) &&
+    (settings as Record<string, unknown>).hideFromSearch === true
+  );
+}
+
+/** Uma carta só entra no Google se estiver publicada, não for a demo nem estiver escondida. */
+export function isIndexableMenu(restaurant: {
+  slug: string;
+  published: boolean;
+  settings: unknown;
+}): boolean {
+  return (
+    restaurant.published &&
+    restaurant.slug !== DEMO_SLUG &&
+    !isHiddenFromSearch(restaurant.settings)
+  );
+}
+
 export function siteOrigin(): string {
   return getPublicAppOrigin();
 }

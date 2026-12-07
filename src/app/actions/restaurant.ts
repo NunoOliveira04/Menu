@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { canMemberApplyRestaurantUpdate } from '@/lib/auth/access';
 import { getAuthenticatedUser, verifyUserRestaurantAccess } from '@/lib/auth/session';
 import { buildEnglishTranslationsJson } from '@/lib/modules/i18n';
+import { isHiddenFromSearch } from '@/lib/seo/site';
 import { DISH_PHOTOS_BUCKET, resolveDishPhotoObjectPath } from '@/lib/storage/dish-photos';
 import { uploadValidatedPhoto } from '@/lib/storage/upload-photo';
 import { createClient } from '@/lib/supabase/server';
@@ -294,6 +295,8 @@ export async function updateRestaurantAction(
       hours: parsed.data.modules.hours,
     },
     appearance,
+    // Definido à mão na base de dados (cartas fora do Google): não se perde quando o dono guarda.
+    ...(isHiddenFromSearch(currentRestaurant.settings) ? { hideFromSearch: true } : {}),
   };
 
   const nextTranslations = languagesEnabled

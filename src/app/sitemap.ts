@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { createClient } from '@supabase/supabase-js';
-import { DEMO_SLUG, siteOrigin } from '@/lib/seo/site';
+import { DEMO_SLUG, isHiddenFromSearch, siteOrigin } from '@/lib/seo/site';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import type { Database } from '@/types/database';
 import { buildPublicMenuUrl } from '@/lib/utils/url';
@@ -23,10 +23,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
     const { data } = await supabase
       .from('restaurants')
-      .select('slug, updated_at')
+      .select('slug, updated_at, settings')
       .eq('published', true)
       .neq('slug', DEMO_SLUG);
     for (const restaurant of data ?? []) {
+      // Cartas mostradas a restaurantes antes de aceitarem: acessíveis por link, mas fora do Google.
+      if (isHiddenFromSearch(restaurant.settings)) continue;
       entries.push({
         url: buildPublicMenuUrl(restaurant.slug, origin),
         lastModified: restaurant.updated_at ?? undefined,

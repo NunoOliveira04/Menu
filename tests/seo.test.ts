@@ -14,7 +14,7 @@ vi.mock('@supabase/supabase-js', () => ({
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { jsonLdScript, restaurantMenuJsonLd } from '@/lib/seo/json-ld';
-import { AI_CRAWLERS } from '@/lib/seo/site';
+import { AI_CRAWLERS, isHiddenFromSearch, isIndexableMenu } from '@/lib/seo/site';
 
 describe('SEO: robots.txt e sitemap.xml', () => {
   beforeEach(() => {
@@ -39,6 +39,20 @@ describe('SEO: robots.txt e sitemap.xml', () => {
   it('sitemap tem a página principal e as cartas publicadas (sem a demo)', async () => {
     mockSelect.mockResolvedValue({
       data: [{ slug: 'tasca-do-largo', updated_at: '2026-11-20T10:00:00Z' }],
+    });
+    const entries = await sitemap();
+    expect(entries.map((entry) => entry.url)).toEqual([
+      'https://oseumenu.pt/',
+      'https://oseumenu.pt/tasca-do-largo',
+    ]);
+  });
+
+  it('sitemap deixa de fora as cartas escondidas do Google', async () => {
+    mockSelect.mockResolvedValue({
+      data: [
+        { slug: 'tasca-do-largo', updated_at: null, settings: { modules: {} } },
+        { slug: 'trezeporcento', updated_at: null, settings: { hideFromSearch: true } },
+      ],
     });
     const entries = await sitemap();
     expect(entries.map((entry) => entry.url)).toEqual([
@@ -120,7 +134,23 @@ describe('SEO: llms.txt e a demo', () => {
 
   it('a carta de exemplo (demo) fica fora do Google', () => {
     const page = readFileSync(resolve(__dirname, '..', 'src/app/[slug]/page.tsx'), 'utf8');
-    expect(page).toContain('restaurant.slug !== DEMO_SLUG');
+    expect(page).toContain('isIndexableMenu(restaurant)');
     expect(page).toContain('index: false, follow: true');
+    expect(isIndexableMenu({ slug: 'demo', published: true, settings: {} })).toBe(false);
+  });
+
+  it('só entram no Google as cartas publicadas, que não sejam a demo nem estejam escondidas', () => {
+    expect(isIndexableMenu({ slug: 'tasca', published: true, settings: {} })).toBe(true);
+    expect(isIndexableMenu({ slug: 'tasca', published: false, settings: {} })).toBe(false);
+    expect(
+      isIndexableMenu({ slug: 'trezeporcento', published: true, settings: { hideFromSearch: true } }),
+    ).toBe(false);
+    expect(isHiddenFromSearch(null)).toBe(false);
+    expect(isHiddenFromSearch({ hideFromSearch: 'true' })).toBe(false);
+  });
+
+  it('guardar as definições no painel não apaga o «escondido do Google»', () => {
+    const action = readFileSync(resolve(__dirname, '..', 'src/app/actions/restaurant.ts'), 'utf8');
+    expect(action).toContain('isHiddenFromSearch(currentRestaurant.settings)');
   });
 });

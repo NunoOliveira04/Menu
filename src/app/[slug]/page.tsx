@@ -8,7 +8,7 @@ import { resolveLocalizedField, resolveMenuLocale } from '@/lib/modules/i18n';
 import { resolvePhotoDisplayUrl, withPublicDishPhotoUrls } from '@/lib/storage/dish-photos';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { jsonLdScript, restaurantMenuJsonLd } from '@/lib/seo/json-ld';
-import { DEMO_SLUG } from '@/lib/seo/site';
+import { isIndexableMenu } from '@/lib/seo/site';
 import { createClient } from '@/lib/supabase/server';
 import { buildPublicMenuUrl } from '@/lib/utils/url';
 
@@ -84,11 +84,10 @@ export async function generateMetadata({
       locale: locale === 'en' ? 'en_GB' : 'pt_PT',
       ...(logoUrl ? { images: [{ url: logoUrl, alt: restaurant.name }] } : {}),
     },
-    // A demo não é um restaurante real: fica fora do Google (continua acessível pelo link).
-    robots:
-      restaurant.published && restaurant.slug !== DEMO_SLUG
-        ? { index: true, follow: true, 'max-image-preview': 'large' }
-        : { index: false, follow: true },
+    // A demo e as cartas escondidas ficam fora do Google (continuam acessíveis pelo link).
+    robots: isIndexableMenu(restaurant)
+      ? { index: true, follow: true, 'max-image-preview': 'large' }
+      : { index: false, follow: true },
   };
 }
 
@@ -135,17 +134,16 @@ export default async function PublicMenuPage({ params, searchParams }: PublicMen
 
   const logoUrl = resolvePhotoDisplayUrl(restaurant.logo_path, supabaseUrl);
   // Dados estruturados (restaurante + menu com pratos e preços) para o Google e as IAs.
-  const structuredData =
-    restaurant.published && restaurant.slug !== DEMO_SLUG
-      ? restaurantMenuJsonLd({
-          restaurant,
-          url: buildPublicMenuUrl(restaurant.slug),
-          logoUrl,
-          categories: categories ?? [],
-          dishes,
-          weeklySchedule,
-        })
-      : null;
+  const structuredData = isIndexableMenu(restaurant)
+    ? restaurantMenuJsonLd({
+        restaurant,
+        url: buildPublicMenuUrl(restaurant.slug),
+        logoUrl,
+        categories: categories ?? [],
+        dishes,
+        weeklySchedule,
+      })
+    : null;
 
   return (
     <>
