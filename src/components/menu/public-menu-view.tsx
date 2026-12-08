@@ -132,27 +132,6 @@ export function PublicMenuView({
       )}
 
       <header className="menu-header">
-        {modules.languages && (
-          <nav aria-label={ui.languageSelectorLabel} className="menu-lang">
-            <Link
-              href={`/${restaurant.slug}`}
-              hrefLang="pt-PT"
-              lang="pt-PT"
-              aria-current={effectiveLocale === 'pt' ? 'page' : undefined}
-            >
-              PT
-            </Link>
-            <Link
-              href={`/${restaurant.slug}?lang=en`}
-              hrefLang="en"
-              lang="en"
-              aria-current={effectiveLocale === 'en' ? 'page' : undefined}
-            >
-              EN
-            </Link>
-          </nav>
-        )}
-
         <div className="menu-header-inner">
           <div className="menu-logo">
             {logoUrl ? (
@@ -174,6 +153,29 @@ export function PublicMenuView({
           <h1 className="menu-header-title">{restaurant.name}</h1>
           {localizedRestaurantDescription && (
             <p className="menu-header-description">{localizedRestaurantDescription}</p>
+          )}
+
+          {/* Por baixo do nome e não no canto de cima: no iPhone (Safari e Chrome), um toque junto
+              ao topo com a barra do endereço encolhida abre a barra em vez de carregar no botão. */}
+          {modules.languages && (
+            <nav aria-label={ui.languageSelectorLabel} className="menu-lang">
+              <Link
+                href={`/${restaurant.slug}`}
+                hrefLang="pt-PT"
+                lang="pt-PT"
+                aria-current={effectiveLocale === 'pt' ? 'page' : undefined}
+              >
+                PT
+              </Link>
+              <Link
+                href={`/${restaurant.slug}?lang=en`}
+                hrefLang="en"
+                lang="en"
+                aria-current={effectiveLocale === 'en' ? 'page' : undefined}
+              >
+                EN
+              </Link>
+            </nav>
           )}
         </div>
       </header>
