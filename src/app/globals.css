@@ -151,7 +151,8 @@
   z-index: 2;
   display: flex;
   width: fit-content;
-  margin: 12px 16px 0 auto;
+  /* Centrado por baixo do nome, longe das barras do browser (em cima e em baixo). */
+  margin: 16px auto 0;
   gap: 2px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
