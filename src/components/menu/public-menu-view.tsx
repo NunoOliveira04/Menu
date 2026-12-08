@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { Sparkles, Star, ThumbsUp } from 'lucide-react';
-import Link from 'next/link';
 import { AllergenSheetButton } from '@/components/menu/allergen-sheet';
 import { CategoryNav } from '@/components/menu/category-nav';
+import { LanguageMenu } from '@/components/menu/language-menu';
 import { CategorySeparator } from '@/components/menu/category-separator';
 import { DishPhoto } from '@/components/menu/dish-photo';
 import { getAllergenDefinition } from '@/lib/modules/allergens';
@@ -132,6 +132,17 @@ export function PublicMenuView({
       )}
 
       <header className="menu-header">
+        {/* Em cima à direita, com folga do topo: no iPhone, um toque colado ao topo com a barra do
+            endereço encolhida abre a barra em vez de carregar no botão. */}
+        {modules.languages && (
+          <LanguageMenu
+            slug={restaurant.slug}
+            current={effectiveLocale}
+            label={ui.languageSelectorLabel}
+            variant="header"
+          />
+        )}
+
         <div className="menu-header-inner">
           <div className="menu-logo">
             {logoUrl ? (
@@ -154,29 +165,6 @@ export function PublicMenuView({
           {localizedRestaurantDescription && (
             <p className="menu-header-description">{localizedRestaurantDescription}</p>
           )}
-
-          {/* Por baixo do nome e não no canto de cima: no iPhone (Safari e Chrome), um toque junto
-              ao topo com a barra do endereço encolhida abre a barra em vez de carregar no botão. */}
-          {modules.languages && (
-            <nav aria-label={ui.languageSelectorLabel} className="menu-lang">
-              <Link
-                href={`/${restaurant.slug}`}
-                hrefLang="pt-PT"
-                lang="pt-PT"
-                aria-current={effectiveLocale === 'pt' ? 'page' : undefined}
-              >
-                PT
-              </Link>
-              <Link
-                href={`/${restaurant.slug}?lang=en`}
-                hrefLang="en"
-                lang="en"
-                aria-current={effectiveLocale === 'en' ? 'page' : undefined}
-              >
-                EN
-              </Link>
-            </nav>
-          )}
         </div>
       </header>
 
@@ -186,6 +174,16 @@ export function PublicMenuView({
           anchor: categoryAnchors.get(category.id) ?? category.id,
           name: localizedName,
         }))}
+        end={
+          modules.languages ? (
+            <LanguageMenu
+              slug={restaurant.slug}
+              current={effectiveLocale}
+              label={ui.languageSelectorLabel}
+              variant="nav"
+            />
+          ) : null
+        }
       />
 
       <main id="ementa-conteudo" className="menu-main">

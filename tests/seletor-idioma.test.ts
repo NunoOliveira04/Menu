@@ -1,20 +1,40 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MENU_LOCALES, MENU_LOCALE_OPTIONS } from '@/lib/modules/i18n';
 
-const view = readFileSync(resolve(__dirname, '..', 'src/components/menu/public-menu-view.tsx'), 'utf8');
-const css = readFileSync(resolve(__dirname, '..', 'src/app/globals.css'), 'utf8');
+const read = (path: string) => readFileSync(resolve(__dirname, '..', path), 'utf8');
+const view = read('src/components/menu/public-menu-view.tsx');
+const menu = read('src/components/menu/language-menu.tsx');
+const css = read('src/app/globals.css');
 
-describe('Seletor PT/EN: longe das barras do browser no telemóvel', () => {
-  it('fica por baixo do nome do restaurante, e não no canto de cima', () => {
-    const title = view.indexOf('className="menu-header-title"');
-    const selector = view.indexOf('className="menu-lang"');
-    expect(title).toBeGreaterThan(-1);
-    expect(selector).toBeGreaterThan(title);
+function ruleBody(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+}
+
+describe('Seletor de línguas da carta', () => {
+  it('fica em cima à direita, antes do logótipo e do nome', () => {
+    const selector = view.indexOf('variant="header"');
+    expect(selector).toBeGreaterThan(-1);
+    expect(selector).toBeLessThan(view.indexOf('className="menu-header-inner"'));
+    expect(ruleBody('.menu-lang--header')).toMatch(/margin:\s*20px 16px 0 auto/);
   });
 
-  it('é centrado (sem margem a empurrá-lo para o canto)', () => {
-    const rule = css.match(/\.menu-lang\s*\{([^}]*)\}/)?.[1] ?? '';
-    expect(rule).toMatch(/margin:\s*16px auto 0/);
+  it('também aparece na ponta da barra das secções (para mudar a meio da carta)', () => {
+    expect(view).toContain('variant="nav"');
+    expect(menu).toContain('[data-lang-menu="header"]');
+  });
+
+  it('é um botão que abre a lista de todas as línguas, escritas na própria língua', () => {
+    expect(menu).toContain('aria-expanded={open}');
+    expect(menu).toContain('MENU_LOCALE_OPTIONS.map');
+    expect(MENU_LOCALE_OPTIONS.map((option) => option.code)).toEqual([...MENU_LOCALES]);
+    expect(MENU_LOCALE_OPTIONS.map((option) => option.label)).toEqual(['Português', 'English']);
+  });
+
+  it('fecha ao tocar fora ou com Esc', () => {
+    expect(menu).toContain("addEventListener('pointerdown'");
+    expect(menu).toContain("event.key === 'Escape'");
   });
 });

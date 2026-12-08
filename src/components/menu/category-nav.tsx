@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 
 interface CategoryNavItem {
   /** Id da secção na página (âncora legível, ex.: `peixe-bacalhau`). */
@@ -11,9 +11,11 @@ interface CategoryNavItem {
 interface CategoryNavProps {
   items: readonly CategoryNavItem[];
   label: string;
+  /** Algo fixo na ponta direita da barra (ex.: o seletor de línguas). */
+  end?: ReactNode;
 }
 
-export function CategoryNav({ items, label }: CategoryNavProps) {
+export function CategoryNav({ items, label, end }: CategoryNavProps) {
   const [activeAnchor, setActiveAnchor] = useState(items[0]?.anchor ?? '');
   const listRef = useRef<HTMLUListElement>(null);
   const signature = items.map((item) => item.anchor).join('|');
@@ -75,24 +77,29 @@ export function CategoryNav({ items, label }: CategoryNavProps) {
   }
 
   return (
-    <nav aria-label={label} className="menu-nav">
-      <ul ref={listRef} className="menu-nav-scroll no-scrollbar">
-        {items.map((item) => {
-          const isActive = item.anchor === activeAnchor;
-          return (
-            <li key={item.anchor}>
-              <a
-                href={`#${item.anchor}`}
-                className="menu-pill"
-                aria-current={isActive ? 'true' : undefined}
-                onClick={(event) => handleClick(event, item.anchor)}
-              >
-                {item.name}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <div className="menu-nav">
+      <div className="menu-nav-row">
+        <nav aria-label={label} className="menu-nav-inner">
+          <ul ref={listRef} className="menu-nav-scroll no-scrollbar">
+            {items.map((item) => {
+              const isActive = item.anchor === activeAnchor;
+              return (
+                <li key={item.anchor}>
+                  <a
+                    href={`#${item.anchor}`}
+                    className="menu-pill"
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={(event) => handleClick(event, item.anchor)}
+                  >
+                    {item.name}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        {end}
+      </div>
+    </div>
   );
 }

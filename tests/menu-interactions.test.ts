@@ -70,15 +70,14 @@ describe('Carta embutida (telemóvel da página de apresentação)', () => {
     expect(view).toContain('scrollbar-width:none');
   });
 
-  it('o seletor de idioma usa as abreviaturas PT / EN', async () => {
+  it('o botão do seletor mostra a abreviatura (PT / EN) e a lista os nomes completos', async () => {
     const { readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
-    const view = readFileSync(
-      resolve(process.cwd(), 'src/components/menu/public-menu-view.tsx'),
+    const menu = readFileSync(
+      resolve(process.cwd(), 'src/components/menu/language-menu.tsx'),
       'utf8',
     );
-    expect(view).toMatch(/>\s*PT\s*<\/Link>/);
-    expect(view).toMatch(/>\s*EN\s*<\/Link>/);
-    expect(view).not.toMatch(/>\s*(Português|English)\s*<\/Link>/);
+    expect(menu).toContain('<span>{currentOption.short}</span>');
+    expect(menu).toContain('<span>{option.label}</span>');
   });
 });

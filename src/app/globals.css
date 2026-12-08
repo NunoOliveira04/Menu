@@ -145,42 +145,114 @@
   line-height: 1.45;
 }
 
-/* Seletor de idioma por cima do logotipo (no fluxo), para nunca o tapar. */
+/*
+ * Seletor de línguas: botão «🌐 PT ▾» que abre a lista de línguas.
+ * - No topo: em cima à direita, no fluxo (nunca tapa o logótipo). Fica a 20 px do topo: no iPhone,
+ *   um toque colado ao topo com a barra do endereço encolhida abre a barra em vez do botão.
+ * - Na barra das secções: na ponta direita, quando o do topo já saiu do ecrã.
+ */
 .menu-lang {
   position: relative;
-  z-index: 2;
-  display: flex;
+  z-index: 30;
+  flex: none;
   width: fit-content;
-  /* Centrado por baixo do nome, longe das barras do browser (em cima e em baixo). */
-  margin: 16px auto 0;
-  gap: 2px;
+}
+
+.menu-lang--header {
+  margin: 20px 16px 0 auto;
+}
+
+.menu-lang--nav {
+  padding: 0 16px 0 4px;
+}
+
+.menu-lang-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
   /* Acompanha o tema (antes era sempre uma pílula branca). */
   background: color-mix(in srgb, var(--color-card) 88%, transparent);
-  padding: 3px;
-  box-shadow: var(--card-shadow);
-  backdrop-filter: blur(6px);
-}
-
-.menu-lang a {
-  display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  padding: 0 14px;
-  color: var(--color-muted);
+  padding: 0 12px;
+  color: var(--color-text);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.02em;
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.menu-lang--nav .menu-lang-button {
+  min-height: 40px;
+  box-shadow: none;
+}
+
+.menu-lang-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--color-muted);
+}
+
+.menu-lang-chevron {
+  width: 15px;
+  height: 15px;
+  color: var(--color-muted);
+  transition: transform 150ms ease;
+}
+
+.menu-lang-button[aria-expanded='true'] .menu-lang-chevron {
+  transform: rotate(180deg);
+}
+
+.menu-lang-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 11.5rem;
+  margin: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 16px;
+  background: var(--color-card);
+  padding: 6px;
+  list-style: none;
+  box-shadow:
+    var(--card-shadow),
+    0 18px 40px -16px rgba(0, 0, 0, 0.35);
+}
+
+.menu-lang--nav .menu-lang-list {
+  right: 16px;
+}
+
+.menu-lang-list a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
 }
 
-.menu-lang a[aria-current='page'] {
+.menu-lang-list a:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+.menu-lang-list a[aria-current='page'] {
   background: var(--pill-active-bg);
   color: var(--pill-active-fg);
+}
+
+.menu-lang-check {
+  width: 17px;
+  height: 17px;
 }
 
 /* ---------------------------------------------------------------------------
@@ -196,11 +268,23 @@
   -webkit-backdrop-filter: saturate(180%) blur(14px);
 }
 
+/* Linha da barra: secções (com scroll) + seletor de línguas fixo na ponta direita. */
+.menu-nav-row {
+  display: flex;
+  max-width: 40rem;
+  align-items: center;
+  margin: 0 auto;
+}
+
+.menu-nav-inner {
+  min-width: 0;
+  flex: 1;
+}
+
 .menu-nav-scroll {
   display: flex;
   gap: 6px;
-  max-width: 40rem;
-  margin: 0 auto;
+  margin: 0;
   overflow-x: auto;
   padding: 10px 16px;
   list-style: none;

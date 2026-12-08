@@ -72,7 +72,8 @@ describe('Carta pública — legibilidade para clientes (revisão do Fable)', ()
     expect(ruleBody(".menu-theme[data-layout='grelha'] .menu-allergen-btn")).toMatch(
       /min-height:\s*44px/,
     );
-    expect(ruleBody('.menu-lang a')).toMatch(/min-height:\s*44px/);
+    expect(ruleBody('.menu-lang-button')).toMatch(/min-height:\s*44px/);
+    expect(ruleBody('.menu-lang-list a')).toMatch(/min-height:\s*44px/);
   });
 
   it('prato esgotado: sem selo, com texto simples, e só a foto fica esbatida', () => {
