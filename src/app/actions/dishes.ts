@@ -4,7 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { parseRestaurantSettings } from '@/lib/auth/access';
 import { getAuthenticatedUser, verifyUserRestaurantAccess } from '@/lib/auth/session';
-import { buildEnglishTranslationsJson } from '@/lib/modules/i18n';
+import {
+  buildTranslationsJson,
+  pickTranslationInputs,
+  readTranslationInputs,
+  TRANSLATION_LOCALES,
+} from '@/lib/modules/i18n';
 import { DISH_PHOTOS_BUCKET, resolveDishPhotoObjectPath } from '@/lib/storage/dish-photos';
 import { uploadValidatedPhoto } from '@/lib/storage/upload-photo';
 import { createClient } from '@/lib/supabase/server';
@@ -54,8 +59,7 @@ export async function createDishAction(
     categoryId: formData.get('categoryId'),
     name: formData.get('name'),
     description: formData.get('description') ?? '',
-    nameEn: formData.get('nameEn') ?? '',
-    descriptionEn: formData.get('descriptionEn') ?? '',
+    translations: readTranslationInputs(formData, TRANSLATION_LOCALES),
     priceCents: formData.get('price'),
     available: formData.get('available') === 'on' || formData.get('available') === 'true',
     allergens: rawAllergens,
@@ -86,7 +90,8 @@ export async function createDishAction(
     return { status: 'error', message: 'Restaurante não encontrado.' };
   }
 
-  const modules = parseRestaurantSettings(restaurantRow.settings).modules;
+  const settings = parseRestaurantSettings(restaurantRow.settings);
+  const modules = settings.modules;
 
   const photoUpload = await uploadValidatedPhoto(parsed.data.restaurantId, formData.get('photo'));
 
@@ -108,12 +113,13 @@ export async function createDishAction(
 
   const nextPosition = existingDishes && existingDishes[0] ? existingDishes[0].position + 1 : 0;
 
-  const translationsPayload = modules.languages
-    ? buildEnglishTranslationsJson(null, {
-        nameEn: parsed.data.nameEn,
-        descriptionEn: parsed.data.descriptionEn,
-      })
-    : {};
+  const translationsPayload =
+    settings.languages.length > 0
+      ? buildTranslationsJson(
+          null,
+          pickTranslationInputs(parsed.data.translations, settings.languages),
+        )
+      : {};
 
   const allergensPayload = modules.allergens ? parsed.data.allergens : [];
   const highlightPayload = modules.highlights ? parsed.data.highlight : null;
@@ -161,8 +167,7 @@ export async function updateDishAction(
     categoryId: formData.get('categoryId'),
     name: formData.get('name'),
     description: formData.get('description') ?? '',
-    nameEn: formData.get('nameEn') ?? '',
-    descriptionEn: formData.get('descriptionEn') ?? '',
+    translations: readTranslationInputs(formData, TRANSLATION_LOCALES),
     priceCents: formData.get('price'),
     available: formData.get('available') === 'on' || formData.get('available') === 'true',
     removePhoto: formData.get('removePhoto') === 'on' || formData.get('removePhoto') === 'true',
@@ -209,7 +214,8 @@ export async function updateDishAction(
     return { status: 'error', message: 'Prato não encontrado.' };
   }
 
-  const modules = parseRestaurantSettings(restaurantRow.settings).modules;
+  const settings = parseRestaurantSettings(restaurantRow.settings);
+  const modules = settings.modules;
 
   const photoUpload = await uploadValidatedPhoto(parsed.data.restaurantId, formData.get('photo'));
 
@@ -230,12 +236,13 @@ export async function updateDishAction(
     nextPhotoRef = null;
   }
 
-  const nextTranslations = modules.languages
-    ? buildEnglishTranslationsJson(currentDish.translations, {
-        nameEn: parsed.data.nameEn,
-        descriptionEn: parsed.data.descriptionEn,
-      })
-    : currentDish.translations;
+  const nextTranslations =
+    settings.languages.length > 0
+      ? buildTranslationsJson(
+          currentDish.translations,
+          pickTranslationInputs(parsed.data.translations, settings.languages),
+        )
+      : currentDish.translations;
 
   const nextAllergens = modules.allergens ? parsed.data.allergens : currentDish.allergens;
   const nextHighlight = modules.highlights ? parsed.data.highlight : currentDish.highlight;

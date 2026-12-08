@@ -8,15 +8,27 @@ export interface HighlightDefinition {
 export const DISH_HIGHLIGHTS: readonly HighlightDefinition[] = [
   {
     code: 'featured',
-    label: { pt: 'Da casa', en: 'House special' },
+    label: {
+      pt: 'Da casa',
+      en: 'House special',
+      es: 'De la casa',
+      fr: 'Maison',
+      de: 'Hausgericht',
+    },
   },
   {
     code: 'recommended',
-    label: { pt: 'Recomendado', en: 'Recommended' },
+    label: {
+      pt: 'Recomendado',
+      en: 'Recommended',
+      es: 'Recomendado',
+      fr: 'Recommandé',
+      de: 'Empfohlen',
+    },
   },
   {
     code: 'new',
-    label: { pt: 'Novo', en: 'New' },
+    label: { pt: 'Novo', en: 'New', es: 'Nuevo', fr: 'Nouveau', de: 'Neu' },
   },
 ] as const;
 

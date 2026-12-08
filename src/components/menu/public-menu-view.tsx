@@ -15,7 +15,12 @@ import {
   evaluateLisbonOpenStatus,
   type DaySchedule,
 } from '@/lib/modules/hours';
-import { MENU_UI_STRINGS, localeToHtmlLang, resolveLocalizedField } from '@/lib/modules/i18n';
+import {
+  MENU_UI_STRINGS,
+  localeToHtmlLang,
+  menuLocalesFor,
+  resolveLocalizedField,
+} from '@/lib/modules/i18n';
 import { buildCategoryAnchors } from '@/lib/menu/anchors';
 import { dishBadge, restaurantInitials, type DishBadgeCode } from '@/lib/menu/hero';
 import { MENU_BACKGROUNDS, menuCssVars, parseMenuAppearance } from '@/lib/themes/backgrounds';
@@ -24,6 +29,7 @@ import type {
   CategoryRow,
   DishRow,
   MenuLocale,
+  TranslationLocale,
   RestaurantModules,
   RestaurantRow,
 } from '@/types/database';
@@ -35,6 +41,8 @@ interface PublicMenuViewProps {
   /** URL público do logotipo; null = iniciais do nome. */
   logoUrl?: string | null;
   modules: RestaurantModules;
+  /** Línguas extra ativas. Por omissão: inglês se o módulo de línguas estiver ligado. */
+  languages?: readonly TranslationLocale[];
   locale: MenuLocale;
   weeklySchedule: DaySchedule[];
   isDraftPreview?: boolean;
@@ -55,13 +63,16 @@ export function PublicMenuView({
   dishes,
   logoUrl = null,
   modules,
+  languages,
   locale,
   weeklySchedule,
   isDraftPreview = false,
   embedded = false,
   now,
 }: PublicMenuViewProps) {
-  const effectiveLocale: MenuLocale = modules.languages ? locale : 'pt';
+  const menuLocales = menuLocalesFor(languages ?? (modules.languages ? ['en'] : []));
+  const hasLanguages = menuLocales.length > 1;
+  const effectiveLocale: MenuLocale = menuLocales.includes(locale) ? locale : 'pt';
   const ui = MENU_UI_STRINGS[effectiveLocale];
   const appearance = parseMenuAppearance(restaurant.settings, restaurant.style);
   const background = MENU_BACKGROUNDS[appearance.background];
@@ -69,7 +80,7 @@ export function PublicMenuView({
 
   const localizedRestaurantDescription = resolveLocalizedField(
     restaurant.description,
-    modules.languages ? restaurant.translations : null,
+    hasLanguages ? restaurant.translations : null,
     'description',
     effectiveLocale,
   );
@@ -80,13 +91,13 @@ export function PublicMenuView({
       localizedName:
         resolveLocalizedField(
           category.name,
-          modules.languages ? category.translations : null,
+          hasLanguages ? category.translations : null,
           'name',
           effectiveLocale,
         ) ?? category.name,
       localizedDescription: resolveLocalizedField(
         category.description,
-        modules.languages ? category.translations : null,
+        hasLanguages ? category.translations : null,
         'description',
         effectiveLocale,
       ),
@@ -134,10 +145,11 @@ export function PublicMenuView({
       <header className="menu-header">
         {/* Em cima à direita, com folga do topo: no iPhone, um toque colado ao topo com a barra do
             endereço encolhida abre a barra em vez de carregar no botão. */}
-        {modules.languages && (
+        {hasLanguages && (
           <LanguageMenu
             slug={restaurant.slug}
             current={effectiveLocale}
+            locales={menuLocales}
             label={ui.languageSelectorLabel}
             variant="header"
           />
@@ -175,10 +187,12 @@ export function PublicMenuView({
           name: localizedName,
         }))}
         end={
-          modules.languages ? (
+          hasLanguages ? (
             <LanguageMenu
+              key="lang-nav"
               slug={restaurant.slug}
               current={effectiveLocale}
+              locales={menuLocales}
               label={ui.languageSelectorLabel}
               variant="nav"
             />
@@ -212,13 +226,13 @@ export function PublicMenuView({
                     const dishName =
                       resolveLocalizedField(
                         dish.name,
-                        modules.languages ? dish.translations : null,
+                        hasLanguages ? dish.translations : null,
                         'name',
                         effectiveLocale,
                       ) ?? dish.name;
                     const dishDescription = resolveLocalizedField(
                       dish.description,
-                      modules.languages ? dish.translations : null,
+                      hasLanguages ? dish.translations : null,
                       'description',
                       effectiveLocale,
                     );

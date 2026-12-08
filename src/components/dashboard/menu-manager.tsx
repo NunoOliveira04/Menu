@@ -30,20 +30,95 @@ import { INITIAL_ACTION_STATE } from '@/app/actions/types';
 import { useCompressedPhotoSubmit } from '@/components/dashboard/use-compressed-photo-submit';
 import { EU_ALLERGENS } from '@/lib/modules/allergens';
 import { DISH_HIGHLIGHTS, getHighlightLabel } from '@/lib/modules/highlights';
-import { parseTranslationsJson } from '@/lib/modules/i18n';
+import {
+  countMissingTranslations,
+  getMenuLocaleOption,
+  isItemTranslated,
+  parseTranslationsJson,
+  type TranslatableItem,
+} from '@/lib/modules/i18n';
+import { TranslationTabs } from '@/components/dashboard/translation-tabs';
 import { formatCentsToEuroInput, formatPriceCents } from '@/lib/utils/price';
-import type { CategoryRow, DishRow, RestaurantModules } from '@/types/database';
+import type { CategoryRow, DishRow, RestaurantModules, TranslationLocale } from '@/types/database';
 
 const DISH_PHOTO_FIELDS = ['photo'] as const;
+
+const FORM_INPUT =
+  'mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none';
 
 interface MenuManagerProps {
   restaurantId: string;
   categories: CategoryRow[];
   dishes: DishRow[];
   modules: RestaurantModules;
+  /** Línguas extra ativas (Definições → Línguas da carta). */
+  languages?: readonly TranslationLocale[];
 }
 
-export function MenuManager({ restaurantId, categories, dishes, modules }: MenuManagerProps) {
+/** Siglas das línguas com texto por traduzir, ex.: «EN, ES». Vazio = tudo traduzido. */
+function missingLanguageCodes(
+  item: TranslatableItem,
+  languages: readonly TranslationLocale[],
+): string {
+  return languages
+    .filter((locale) => !isItemTranslated(item, locale))
+    .map((locale) => getMenuLocaleOption(locale).short)
+    .join(', ');
+}
+
+/**
+ * Aviso discreto no topo da lista: «Faltam 3 traduções em inglês.» por língua.
+ * Conta as categorias e os pratos com nome ou descrição ainda por traduzir.
+ */
+export function MissingTranslationsNotice({
+  categories,
+  dishes,
+  languages,
+}: {
+  categories: readonly CategoryRow[];
+  dishes: readonly DishRow[];
+  languages: readonly TranslationLocale[];
+}) {
+  const lines = languages
+    .map((locale) => ({
+      locale,
+      count: countMissingTranslations([...categories, ...dishes], locale),
+    }))
+    .filter((line) => line.count > 0);
+
+  if (lines.length === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900"
+    >
+      <Globe className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <div className="space-y-0.5">
+        {lines.map(({ locale, count }) => (
+          <p key={locale}>
+            Faltam {count} {count === 1 ? 'tradução' : 'traduções'} em{' '}
+            {getMenuLocaleOption(locale).labelPt.toLowerCase()}.
+          </p>
+        ))}
+        <p className="text-amber-800/80">
+          Abra «Editar» e escolha a língua no topo do formulário. Até lá, a carta mostra o
+          português.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function MenuManager({
+  restaurantId,
+  categories,
+  dishes,
+  modules,
+  languages = modules.languages ? ['en'] : [],
+}: MenuManagerProps) {
   const [showNewCategory, setShowNewCategory] = useState(categories.length === 0);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [addingDishCategoryId, setAddingDishCategoryId] = useState<string | null>(null);
@@ -106,10 +181,12 @@ export function MenuManager({ restaurantId, categories, dishes, modules }: MenuM
         </div>
       )}
 
+      <MissingTranslationsNotice categories={categories} dishes={dishes} languages={languages} />
+
       {showNewCategory && (
         <CreateCategoryPanel
           restaurantId={restaurantId}
-          languagesEnabled={modules.languages}
+          languages={languages}
           onSuccess={() => setShowNewCategory(false)}
         />
       )}
@@ -128,7 +205,7 @@ export function MenuManager({ restaurantId, categories, dishes, modules }: MenuM
             const categoryDishes = dishes.filter((d) => d.category_id === category.id);
             const isEditingCategory = editingCategoryId === category.id;
             const isAddingDish = addingDishCategoryId === category.id;
-            const catTranslations = parseTranslationsJson(category.translations);
+            const catMissing = missingLanguageCodes(category, languages);
 
             return (
               <section
@@ -141,7 +218,7 @@ export function MenuManager({ restaurantId, categories, dishes, modules }: MenuM
                     <EditCategoryInlineForm
                       restaurantId={restaurantId}
                       category={category}
-                      languagesEnabled={modules.languages}
+                      languages={languages}
                       onClose={() => setEditingCategoryId(null)}
                     />
                   ) : (
@@ -151,10 +228,10 @@ export function MenuManager({ restaurantId, categories, dishes, modules }: MenuM
                         <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-600">
                           {categoryDishes.length} {categoryDishes.length === 1 ? 'prato' : 'pratos'}
                         </span>
-                        {modules.languages && catTranslations.en?.name && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-medium text-stone-600">
-                            <Globe className="h-3 w-3 text-[#B4412A]" aria-hidden="true" />
-                            EN: {catTranslations.en.name}
+                        {catMissing && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                            <Globe className="h-3 w-3" aria-hidden="true" />
+                            Sem tradução: {catMissing}
                           </span>
                         )}
                       </div>
@@ -251,6 +328,7 @@ export function MenuManager({ restaurantId, categories, dishes, modules }: MenuM
                       categories={categories}
                       defaultCategoryId={category.id}
                       modules={modules}
+                      languages={languages}
                       onClose={() => setAddingDishCategoryId(null)}
                     />
                   </div>
@@ -276,21 +354,22 @@ export function MenuManager({ restaurantId, categories, dishes, modules }: MenuM
                               defaultCategoryId={dish.category_id}
                               dish={dish}
                               modules={modules}
+                              languages={languages}
                               onClose={() => setEditingDishId(null)}
                             />
                           </div>
                         );
                       }
 
-                      const dishTranslations = parseTranslationsJson(dish.translations);
+                      const dishMissing = missingLanguageCodes(dish, languages);
                       const highlightText = modules.highlights
                         ? getHighlightLabel(dish.highlight, 'pt')
                         : null;
                       const allergenCount = modules.allergens ? (dish.allergens?.length ?? 0) : 0;
-                      // Resumo numa linha: o detalhe (descrição, alergénios, inglês) está em «Editar».
+                      // Resumo numa linha: o detalhe (descrição, alergénios, línguas) está em «Editar».
                       const summary = [
                         highlightText,
-                        modules.languages && dishTranslations.en?.name ? 'EN ✓' : null,
+                        dishMissing ? `Sem tradução: ${dishMissing}` : null,
                         allergenCount > 0
                           ? `${allergenCount} ${allergenCount === 1 ? 'alergénio' : 'alergénios'}`
                           : null,
@@ -479,11 +558,11 @@ export function MenuManager({ restaurantId, categories, dishes, modules }: MenuM
 
 function CreateCategoryPanel({
   restaurantId,
-  languagesEnabled,
+  languages,
   onSuccess,
 }: {
   restaurantId: string;
-  languagesEnabled: boolean;
+  languages: readonly TranslationLocale[];
   onSuccess: () => void;
 }) {
   const [state, formAction, isPending] = useActionState(createCategoryAction, INITIAL_ACTION_STATE);
@@ -500,7 +579,7 @@ function CreateCategoryPanel({
       className="rounded-2xl border border-[#D5C6B3] bg-[#FBF6EC] p-5 shadow-[0_10px_30px_-18px_rgba(43,29,22,0.35)]"
     >
       <input type="hidden" name="restaurantId" value={restaurantId} />
-      <h3 className="text-base font-semibold text-stone-900">Nova Categoria</h3>
+      <h3 className="text-base font-semibold text-stone-900">Nova categoria</h3>
 
       {state.status === 'error' && state.message && (
         <p role="alert" className="mt-2 text-xs font-medium text-red-600">
@@ -508,66 +587,34 @@ function CreateCategoryPanel({
         </p>
       )}
 
-      <div className="mt-3 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="new-cat-name" className="block text-xs font-medium text-stone-700">
-            Nome da categoria (PT) *
-          </label>
-          <input
-            id="new-cat-name"
-            name="name"
-            type="text"
-            required
-            placeholder="Ex.: Entradas, Peixe, Sobremesas"
-            className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none"
-          />
-          {state.fieldErrors?.name?.[0] && (
-            <p className="mt-1 text-xs text-red-600">{state.fieldErrors.name[0]}</p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="new-cat-desc" className="block text-xs font-medium text-stone-700">
-            Nota opcional (PT)
-          </label>
-          <input
-            id="new-cat-desc"
-            name="description"
-            type="text"
-            placeholder="Ex.: Servidas com pão regional"
-            className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none"
-          />
-        </div>
-
-        {languagesEnabled && (
-          <>
-            <div>
-              <label htmlFor="new-cat-name-en" className="block text-xs font-medium text-stone-700">
-                Nome em Inglês (EN)
-              </label>
-              <input
-                id="new-cat-name-en"
-                name="nameEn"
-                type="text"
-                placeholder="Ex.: Starters & Tapas"
-                className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="new-cat-desc-en" className="block text-xs font-medium text-stone-700">
-                Nota opcional em Inglês (EN)
-              </label>
-              <input
-                id="new-cat-desc-en"
-                name="descriptionEn"
-                type="text"
-                placeholder="Ex.: Served with homemade cornbread"
-                className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none"
-              />
-            </div>
-          </>
-        )}
+      <div className="mt-3">
+        <TranslationTabs
+          locales={languages}
+          ptValues={{}}
+          translations={{}}
+          translationError={state.fieldErrors?.translations?.[0]}
+          inputClassName={FORM_INPUT}
+          fields={[
+            {
+              key: 'name',
+              label: 'Nome da categoria',
+              required: true,
+              placeholder: {
+                pt: 'Ex.: Entradas, Peixe, Sobremesas',
+                en: 'Ex.: Starters',
+                es: 'Ej.: Entrantes',
+                fr: 'Ex. : Entrées',
+                de: 'Z. B.: Vorspeisen',
+              },
+              error: state.fieldErrors?.name?.[0],
+            },
+            {
+              key: 'description',
+              label: 'Nota (opcional)',
+              placeholder: { pt: 'Ex.: Servidas com pão regional' },
+            },
+          ]}
+        />
       </div>
 
       <div className="mt-4 flex justify-end gap-2">
@@ -586,12 +633,12 @@ function CreateCategoryPanel({
 function EditCategoryInlineForm({
   restaurantId,
   category,
-  languagesEnabled,
+  languages,
   onClose,
 }: {
   restaurantId: string;
   category: CategoryRow;
-  languagesEnabled: boolean;
+  languages: readonly TranslationLocale[];
   onClose: () => void;
 }) {
   const [state, formAction, isPending] = useActionState(updateCategoryAction, INITIAL_ACTION_STATE);
@@ -608,61 +655,22 @@ function EditCategoryInlineForm({
       <input type="hidden" name="restaurantId" value={restaurantId} />
       <input type="hidden" name="categoryId" value={category.id} />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="block text-xs font-medium text-stone-700">Nome da categoria (PT)</label>
-          <input
-            name="name"
-            type="text"
-            required
-            defaultValue={category.name}
-            className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
-          />
-          {state.fieldErrors?.name?.[0] && (
-            <p className="mt-1 text-xs text-red-600">{state.fieldErrors.name[0]}</p>
-          )}
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-stone-700">
-            Descrição opcional (PT)
-          </label>
-          <input
-            name="description"
-            type="text"
-            defaultValue={category.description ?? ''}
-            className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
-          />
-        </div>
-
-        {languagesEnabled && (
-          <>
-            <div>
-              <label className="block text-xs font-medium text-stone-700">
-                Nome em Inglês (EN)
-              </label>
-              <input
-                name="nameEn"
-                type="text"
-                defaultValue={existingTranslations.en?.name ?? ''}
-                placeholder="Ex.: Starters"
-                className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-stone-700">
-                Descrição opcional em Inglês (EN)
-              </label>
-              <input
-                name="descriptionEn"
-                type="text"
-                defaultValue={existingTranslations.en?.description ?? ''}
-                placeholder="Ex.: To share at the table"
-                className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
-              />
-            </div>
-          </>
-        )}
-      </div>
+      <TranslationTabs
+        locales={languages}
+        ptValues={{ name: category.name, description: category.description ?? '' }}
+        translations={existingTranslations}
+        translationError={state.fieldErrors?.translations?.[0]}
+        inputClassName={FORM_INPUT}
+        fields={[
+          {
+            key: 'name',
+            label: 'Nome da categoria',
+            required: true,
+            error: state.fieldErrors?.name?.[0],
+          },
+          { key: 'description', label: 'Nota (opcional)' },
+        ]}
+      />
 
       <div className="flex justify-end gap-2">
         <button
@@ -691,6 +699,7 @@ function DishForm({
   defaultCategoryId,
   dish,
   modules,
+  languages,
   onClose,
 }: {
   mode: 'create' | 'edit';
@@ -699,6 +708,7 @@ function DishForm({
   defaultCategoryId: string;
   dish?: DishRow;
   modules: RestaurantModules;
+  languages: readonly TranslationLocale[];
   onClose: () => void;
 }) {
   const actionFn = mode === 'create' ? createDishAction : updateDishAction;
@@ -747,22 +757,39 @@ function DishForm({
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="sm:col-span-2">
-          <label className="block text-xs font-medium text-stone-700">Nome do prato (PT) *</label>
-          <input
-            name="name"
-            type="text"
-            required
-            defaultValue={dish?.name ?? ''}
-            placeholder="Ex.: Bacalhau Assado com Broa"
-            className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none"
-          />
-          {state.fieldErrors?.name?.[0] && (
-            <p className="mt-1 text-xs text-red-600">{state.fieldErrors.name[0]}</p>
-          )}
-        </div>
+      <TranslationTabs
+        locales={languages}
+        ptValues={{ name: dish?.name ?? '', description: dish?.description ?? '' }}
+        translations={existingTranslations}
+        translationError={state.fieldErrors?.translations?.[0]}
+        inputClassName={FORM_INPUT}
+        fields={[
+          {
+            key: 'name',
+            label: 'Nome do prato',
+            required: true,
+            placeholder: {
+              pt: 'Ex.: Bacalhau Assado com Broa',
+              en: 'Ex.: Roasted Cod with Cornbread Crust',
+              es: 'Ej.: Bacalao asado con borona',
+              fr: 'Ex. : Morue rôtie en croûte de pain de maïs',
+              de: 'Z. B.: Gebackener Kabeljau mit Maisbrotkruste',
+            },
+            error: state.fieldErrors?.name?.[0],
+          },
+          {
+            key: 'description',
+            label: 'Descrição / ingredientes',
+            multiline: true,
+            placeholder: {
+              pt: 'Ex.: Lombo de bacalhau com crosta de broa de milho, grelos e batata a murro.',
+            },
+            error: state.fieldErrors?.description?.[0],
+          },
+        ]}
+      />
 
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="block text-xs font-medium text-stone-700">Preço (€) *</label>
           <input
@@ -778,9 +805,7 @@ function DishForm({
             <p className="mt-1 text-xs text-red-600">{state.fieldErrors.priceCents[0]}</p>
           )}
         </div>
-      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="block text-xs font-medium text-stone-700">Categoria</label>
           <select
@@ -796,7 +821,7 @@ function DishForm({
           </select>
         </div>
 
-        <div>
+        <div className="sm:col-span-2">
           <p className="block text-xs font-medium text-stone-700">Fotografia</p>
           <div className="mt-1 flex items-center gap-3">
             {dish?.photo_url && !chosenPhotoName && (
@@ -847,55 +872,6 @@ function DishForm({
           )}
         </div>
       </div>
-
-      <div>
-        <label className="block text-xs font-medium text-stone-700">
-          Descrição / Ingredientes (PT)
-        </label>
-        <textarea
-          name="description"
-          rows={2}
-          defaultValue={dish?.description ?? ''}
-          placeholder="Ex.: Lombo de bacalhau com crosta de broa de milho, grelos e batata a murro."
-          className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none [field-sizing:content] min-h-[4.5rem] resize-y"
-        />
-        {state.fieldErrors?.description?.[0] && (
-          <p className="mt-1 text-xs text-red-600">{state.fieldErrors.description[0]}</p>
-        )}
-      </div>
-
-      {modules.languages && (
-        <div className="rounded-xl border border-[#D5C6B3] bg-[#FBF6EC]/80 p-4 space-y-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#B4412A]">
-            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-            Tradução em Inglês (EN)
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-stone-700">Nome do prato (EN)</label>
-              <input
-                name="nameEn"
-                type="text"
-                defaultValue={existingTranslations.en?.name ?? ''}
-                placeholder="Ex.: Roasted Cod with Cornbread Crust"
-                className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-stone-700">
-                Descrição / Ingredientes (EN)
-              </label>
-              <textarea
-                name="descriptionEn"
-                rows={3}
-                defaultValue={existingTranslations.en?.description ?? ''}
-                placeholder="Ex.: Thick cod loin baked with cornbread, turnip greens and punched potatoes."
-                className="mt-1 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none [field-sizing:content] min-h-[4.5rem] resize-y"
-              />
-            </div>
-          </div>
-        </div>
-      )}
 
       {modules.highlights && (
         <div>

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Fraunces, Inter } from 'next/font/google';
 import { headers } from 'next/headers';
 import { BRAND_FONT_CLASSES } from '@/lib/fonts/brand';
+import { MENU_LOCALE_OPTIONS } from '@/lib/modules/i18n';
 import './globals.css';
 
 const fontSans = Inter({
@@ -32,11 +33,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  let htmlLang: 'pt-PT' | 'en' = 'pt-PT';
+  let htmlLang = 'pt-PT';
   try {
     const reqHeaders = await headers();
-    if (reqHeaders.get('x-menu-html-lang') === 'en') {
-      htmlLang = 'en';
+    const requested = reqHeaders.get('x-menu-html-lang');
+    if (requested && MENU_LOCALE_OPTIONS.some((option) => option.htmlLang === requested)) {
+      htmlLang = requested;
     }
   } catch {
     // Em rotas puramente estáticas durante o build, mantém o padrão pt-PT.

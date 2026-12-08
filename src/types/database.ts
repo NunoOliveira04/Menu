@@ -2,7 +2,9 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type RestaurantStyle = 'classico' | 'moderno' | 'escuro';
 export type RestaurantMemberRole = 'owner' | 'manager' | 'editor';
-export type MenuLocale = 'pt' | 'en';
+export type MenuLocale = 'pt' | 'en' | 'es' | 'fr' | 'de';
+/** Línguas para as quais se escreve tradução (o português é sempre a língua base). */
+export type TranslationLocale = Exclude<MenuLocale, 'pt'>;
 export type DishHighlight = 'featured' | 'recommended' | 'new';
 
 export type EuAllergenCode =
@@ -35,6 +37,12 @@ export interface RestaurantModules {
 
 export interface RestaurantSettings {
   modules: RestaurantModules;
+  /**
+   * Línguas extra ativas na carta, pela ordem de TRANSLATION_LOCALES (o português está sempre).
+   * `modules.languages` fica true quando a lista não está vazia (compatibilidade com o antigo
+   * interruptor «Versão em inglês»).
+   */
+  languages: TranslationLocale[];
 }
 
 export const DEFAULT_RESTAURANT_SETTINGS: RestaurantSettings = {
@@ -44,6 +52,7 @@ export const DEFAULT_RESTAURANT_SETTINGS: RestaurantSettings = {
     highlights: false,
     hours: false,
   },
+  languages: [],
 };
 
 export interface Database {
