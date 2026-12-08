@@ -1,14 +1,32 @@
 'use client';
 
-import { useActionState } from 'react';
+import { startTransition, useActionState, useEffect, useRef, type FormEvent } from 'react';
 import { loginAction } from '@/app/actions/auth';
 import { INITIAL_ACTION_STATE } from '@/app/actions/types';
 
 export function LoginForm({ next = '' }: { next?: string }) {
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_ACTION_STATE);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  // Com a action ligada diretamente ao <form>, o React limpa o formulário depois de cada envio, mesmo quando o login
+  // falha. Enviamos à mão: o e-mail e a palavra-passe ficam escritos (só no browser, o servidor
+  // não os devolve) e basta corrigir o que estiver mal.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
+  // Quando o login falha, a palavra-passe fica selecionada para se escrever outra de seguida.
+  useEffect(() => {
+    if (state.status === 'error') {
+      passwordRef.current?.focus();
+      passwordRef.current?.select();
+    }
+  }, [state]);
 
   return (
-    <form action={formAction} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {next ? <input type="hidden" name="next" value={next} /> : null}
 
       {state.status === 'error' && state.message && (
@@ -43,6 +61,7 @@ export function LoginForm({ next = '' }: { next?: string }) {
           Palavra-passe
         </label>
         <input
+          ref={passwordRef}
           id="password"
           name="password"
           type="password"
