@@ -2,6 +2,20 @@ import type { Json, MenuLocale } from '@/types/database';
 
 export const MENU_LOCALES: readonly MenuLocale[] = ['pt', 'en'] as const;
 
+/**
+ * Línguas do seletor da carta, cada uma escrita na própria língua. Para juntar uma língua nova
+ * basta acrescentá-la aqui (e às traduções); o menu do seletor cresce sozinho.
+ */
+export const MENU_LOCALE_OPTIONS: readonly {
+  code: MenuLocale;
+  short: string;
+  label: string;
+  htmlLang: string;
+}[] = [
+  { code: 'pt', short: 'PT', label: 'Português', htmlLang: 'pt-PT' },
+  { code: 'en', short: 'EN', label: 'English', htmlLang: 'en' },
+];
+
 export interface LocalizedTextFields {
   name?: string;
   description?: string;
