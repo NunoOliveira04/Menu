@@ -223,6 +223,7 @@ describe('Lógica de Acesso, Membros, Storage de Fotografias e Definições Modu
         highlights: false,
         hours: false,
       },
+      languages: [],
     });
 
     expect(
@@ -236,6 +237,7 @@ describe('Lógica de Acesso, Membros, Storage de Fotografias e Definições Modu
         highlights: false,
         hours: true,
       },
+      languages: ['en'],
     });
   });
 });

@@ -19,6 +19,9 @@ export const WEEKDAY_LABELS: Record<MenuLocale, readonly string[]> = {
     'Domingo',
   ],
   en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  es: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+  fr: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
+  de: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
 };
 
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -240,10 +243,27 @@ export function findNextOpening(
 
 /** Texto curto da próxima abertura: «abre às 19:00», «abre amanhã às 12:00», «abre segunda-feira às 12:00». */
 export function formatNextOpening(next: NextOpening, locale: MenuLocale): string {
+  const t = next.time;
+  const day = WEEKDAY_LABELS[locale][next.dayOfWeek] ?? '';
   if (locale === 'en') {
-    if (next.daysFromToday === 0) return `opens at ${next.time}`;
-    if (next.daysFromToday === 1) return `opens tomorrow at ${next.time}`;
-    return `opens ${WEEKDAY_LABELS.en[next.dayOfWeek]} at ${next.time}`;
+    if (next.daysFromToday === 0) return `opens at ${t}`;
+    if (next.daysFromToday === 1) return `opens tomorrow at ${t}`;
+    return `opens ${day} at ${t}`;
+  }
+  if (locale === 'es') {
+    if (next.daysFromToday === 0) return `abre a las ${t}`;
+    if (next.daysFromToday === 1) return `abre mañana a las ${t}`;
+    return `abre el ${day.toLowerCase()} a las ${t}`;
+  }
+  if (locale === 'fr') {
+    if (next.daysFromToday === 0) return `ouvre à ${t}`;
+    if (next.daysFromToday === 1) return `ouvre demain à ${t}`;
+    return `ouvre ${day.toLowerCase()} à ${t}`;
+  }
+  if (locale === 'de') {
+    if (next.daysFromToday === 0) return `öffnet um ${t} Uhr`;
+    if (next.daysFromToday === 1) return `öffnet morgen um ${t} Uhr`;
+    return `öffnet ${day} um ${t} Uhr`;
   }
   if (next.daysFromToday === 0) return `abre às ${next.time}`;
   if (next.daysFromToday === 1) return `abre amanhã às ${next.time}`;

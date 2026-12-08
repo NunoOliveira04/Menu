@@ -4,7 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { canMemberApplyRestaurantUpdate } from '@/lib/auth/access';
 import { getAuthenticatedUser, verifyUserRestaurantAccess } from '@/lib/auth/session';
-import { buildEnglishTranslationsJson } from '@/lib/modules/i18n';
+import {
+  buildTranslationsJson,
+  normalizeTranslationLocales,
+  pickTranslationInputs,
+  readTranslationInputs,
+  TRANSLATION_LOCALES,
+} from '@/lib/modules/i18n';
 import { isHiddenFromSearch } from '@/lib/seo/site';
 import { DISH_PHOTOS_BUCKET, resolveDishPhotoObjectPath } from '@/lib/storage/dish-photos';
 import { uploadValidatedPhoto } from '@/lib/storage/upload-photo';
@@ -129,7 +135,14 @@ export async function updateRestaurantAction(
       ? true
       : currentRestaurant.published;
 
-  const languagesEnabled = formData.get('module_languages') === 'on';
+  // Línguas extra escolhidas nas Definições (caixas «languages»). Formulários antigos só tinham
+  // o interruptor «Versão em inglês» (module_languages).
+  const submittedLanguages = formData.has('languages_submitted')
+    ? normalizeTranslationLocales(formData.getAll('languages'))
+    : formData.get('module_languages') === 'on'
+      ? normalizeTranslationLocales(['en'])
+      : [];
+  const languagesEnabled = submittedLanguages.length > 0;
   const hoursEnabled = formData.get('module_hours') === 'on';
 
   const parsed = updateRestaurantSchema.safeParse({
@@ -137,7 +150,7 @@ export async function updateRestaurantAction(
     name: formData.get('name'),
     slug: submittedSlug,
     description: formData.get('description') ?? '',
-    descriptionEn: formData.get('descriptionEn') ?? '',
+    translations: readTranslationInputs(formData, TRANSLATION_LOCALES, ['description']),
     location: formData.get('location') ?? '',
     style: formData.get('style') ?? 'classico',
     published: submittedPublished,
@@ -294,15 +307,17 @@ export async function updateRestaurantAction(
       highlights: parsed.data.modules.highlights,
       hours: parsed.data.modules.hours,
     },
+    languages: submittedLanguages,
     appearance,
     // Definido à mão na base de dados (cartas fora do Google): não se perde quando o dono guarda.
     ...(isHiddenFromSearch(currentRestaurant.settings) ? { hideFromSearch: true } : {}),
   };
 
   const nextTranslations = languagesEnabled
-    ? buildEnglishTranslationsJson(currentRestaurant.translations, {
-        descriptionEn: parsed.data.descriptionEn,
-      })
+    ? buildTranslationsJson(
+        currentRestaurant.translations,
+        pickTranslationInputs(parsed.data.translations, submittedLanguages),
+      )
     : (currentRestaurant.translations ?? {});
 
   const { error } = await supabase

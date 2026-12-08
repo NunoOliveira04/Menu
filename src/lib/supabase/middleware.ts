@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { parseRestaurantSettings } from '@/lib/auth/access';
+import { isTranslationLocale, localeToHtmlLang } from '@/lib/modules/i18n';
 import {
   ADMIN_HOME_PATH,
   ADMIN_LOGIN_PATH,
@@ -84,11 +85,11 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const { data } = await supabase.auth.getClaims();
   const isAuthenticated = Boolean(data?.claims?.sub);
 
-  // Quando ?lang=en é pedido numa rota de menu, só emitimos <html lang="en">
-  // se o módulo `languages` estiver efetivamente ativo nas definições do restaurante.
+  // Quando ?lang=xx é pedido numa rota de menu, só emitimos <html lang="xx">
+  // se essa língua estiver ativa nas definições do restaurante.
   const requestedLang = request.nextUrl.searchParams.get('lang')?.trim().toLowerCase();
   const menuSlug = extractMenuSlugFromPathname(effectivePathname);
-  if (requestedLang === 'en' && menuSlug) {
+  if (isTranslationLocale(requestedLang) && menuSlug) {
     const { data: restaurantRow } = await supabase
       .from('restaurants')
       .select('settings')
@@ -96,8 +97,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       .maybeSingle();
 
     const settings = parseRestaurantSettings(restaurantRow?.settings);
-    if (settings.modules.languages) {
-      requestHeaders.set('x-menu-html-lang', 'en');
+    if (settings.languages.includes(requestedLang)) {
+      requestHeaders.set('x-menu-html-lang', localeToHtmlLang(requestedLang));
       supabaseResponse = copyResponseMetadata(
         supabaseResponse,
         NextResponse.next({

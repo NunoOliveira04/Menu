@@ -9,6 +9,8 @@ import type { MenuLocale } from '@/types/database';
 interface LanguageMenuProps {
   slug: string;
   current: MenuLocale;
+  /** Línguas ativas do restaurante (português primeiro). */
+  locales: readonly MenuLocale[];
   label: string;
   /**
    * `header`: em cima à direita, no topo da carta.
@@ -19,9 +21,9 @@ interface LanguageMenuProps {
 
 /**
  * Seletor de línguas da carta: um botão «🌐 PT ▾» que abre a lista de línguas.
- * Dá para qualquer número de línguas (vêm de MENU_LOCALE_OPTIONS).
+ * Dá para qualquer número de línguas: mostra só as que o restaurante ligou nas Definições.
  */
-export function LanguageMenu({ slug, current, label, variant }: LanguageMenuProps) {
+export function LanguageMenu({ slug, current, locales, label, variant }: LanguageMenuProps) {
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(variant === 'header');
   const rootRef = useRef<HTMLDivElement>(null);
@@ -91,7 +93,7 @@ export function LanguageMenu({ slug, current, label, variant }: LanguageMenuProp
 
       {open && (
         <ul id={listId} className="menu-lang-list" aria-label={label}>
-          {MENU_LOCALE_OPTIONS.map((option) => {
+          {MENU_LOCALE_OPTIONS.filter((option) => locales.includes(option.code)).map((option) => {
             const isCurrent = option.code === current;
             return (
               <li key={option.code}>

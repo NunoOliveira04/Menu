@@ -4,6 +4,7 @@ import { isValidTimeString, timeToMinutes } from '@/lib/modules/hours';
 import { isReservedSlug, isValidSlug } from '@/lib/utils/slug';
 import { parseEuroToCents } from '@/lib/utils/price';
 import type { DishHighlight, EuAllergenCode } from '@/types/database';
+import { MENU_LOCALE_OPTIONS, TRANSLATION_LOCALES } from '@/lib/modules/i18n';
 import { detectImageSignature, type AllowedImageMimeType } from './image-signature';
 
 export const ALLOWED_IMAGE_MIME_TYPES: readonly AllowedImageMimeType[] = [
@@ -38,6 +39,41 @@ export const optionalDishHighlightSchema = z
     }
     return val;
   });
+
+/**
+ * Traduções escritas pelo dono, por língua: `{ es: { name, description } }`.
+ * Só se validam os tamanhos; texto vazio quer dizer «sem tradução» (a carta mostra o português).
+ */
+export function translationsSchema(limits: { name?: number; description?: number }) {
+  const text = (max: number, what: string, language: string) =>
+    z
+      .string()
+      .trim()
+      .max(max, `${what} em ${language} não pode exceder ${max} caracteres.`)
+      .optional()
+      .nullable();
+
+  const shape = Object.fromEntries(
+    TRANSLATION_LOCALES.map((locale) => {
+      const language = (
+        MENU_LOCALE_OPTIONS.find((o) => o.code === locale)?.labelPt ?? locale
+      ).toLowerCase();
+      return [
+        locale,
+        z
+          .object({
+            name: limits.name ? text(limits.name, 'O nome', language) : z.string().optional(),
+            description: limits.description
+              ? text(limits.description, 'A descrição', language)
+              : z.string().optional(),
+          })
+          .optional(),
+      ];
+    }),
+  );
+
+  return z.object(shape).default({});
+}
 
 export const restaurantModulesSchema = z.object({
   languages: z.boolean().default(false),
@@ -99,12 +135,7 @@ export const updateRestaurantSchema = z.object({
   style: restaurantStyleSchema.default('classico'),
   published: z.boolean(),
   modules: restaurantModulesSchema,
-  descriptionEn: z
-    .string()
-    .trim()
-    .max(400, 'A descrição em inglês não pode exceder 400 caracteres.')
-    .optional()
-    .or(z.literal('')),
+  translations: translationsSchema({ description: 400 }),
 });
 
 export const timeSlotSchema = z
@@ -189,18 +220,7 @@ export const createCategorySchema = z.object({
     .max(240, 'A descrição da categoria não pode exceder 240 caracteres.')
     .optional()
     .or(z.literal('')),
-  nameEn: z
-    .string()
-    .trim()
-    .max(80, 'O nome em inglês não pode exceder 80 caracteres.')
-    .optional()
-    .or(z.literal('')),
-  descriptionEn: z
-    .string()
-    .trim()
-    .max(240, 'A descrição em inglês não pode exceder 240 caracteres.')
-    .optional()
-    .or(z.literal('')),
+  translations: translationsSchema({ name: 80, description: 240 }),
 });
 
 export const updateCategorySchema = createCategorySchema.extend({
@@ -248,18 +268,7 @@ export const createDishSchema = z.object({
     .max(500, 'A descrição do prato não pode exceder 500 caracteres.')
     .optional()
     .or(z.literal('')),
-  nameEn: z
-    .string()
-    .trim()
-    .max(120, 'O nome em inglês não pode exceder 120 caracteres.')
-    .optional()
-    .or(z.literal('')),
-  descriptionEn: z
-    .string()
-    .trim()
-    .max(500, 'A descrição em inglês não pode exceder 500 caracteres.')
-    .optional()
-    .or(z.literal('')),
+  translations: translationsSchema({ name: 120, description: 500 }),
   priceCents: euroPriceStringSchema,
   available: z.boolean().default(true),
   allergens: z

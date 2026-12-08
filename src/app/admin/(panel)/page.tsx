@@ -77,6 +77,7 @@ export default async function AdminMenuPage() {
         categories={categories ?? []}
         dishes={dishes}
         modules={settings.modules}
+        languages={settings.languages}
       />
 
       <div className="lg:sticky lg:top-8">

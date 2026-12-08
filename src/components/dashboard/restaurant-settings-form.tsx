@@ -13,8 +13,14 @@ import { LOGO_COMPRESS_OPTIONS } from '@/lib/images/compress-photo';
 import { restaurantInitials } from '@/lib/menu/hero';
 import { parseMenuAppearance } from '@/lib/themes/backgrounds';
 import type { DaySchedule } from '@/lib/modules/hours';
-import { parseTranslationsJson } from '@/lib/modules/i18n';
-import type { RestaurantMemberRole, RestaurantRow } from '@/types/database';
+import {
+  getMenuLocaleOption,
+  normalizeTranslationLocales,
+  parseTranslationsJson,
+  TRANSLATION_LOCALES,
+} from '@/lib/modules/i18n';
+import { TranslationTabs } from '@/components/dashboard/translation-tabs';
+import type { RestaurantMemberRole, RestaurantRow, TranslationLocale } from '@/types/database';
 
 interface RestaurantSettingsFormProps {
   restaurant: RestaurantRow;
@@ -31,9 +37,6 @@ const IMAGE_FIELD_OPTIONS = { logoPhoto: LOGO_COMPRESS_OPTIONS } as const;
 
 const INPUT =
   'mt-1.5 block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:border-[#B4412A] focus:outline-none focus:ring-2 focus:ring-[#B4412A]/20';
-
-/** Caixa de texto que cresce com o conteúdo (field-sizing: content), com altura mínima. */
-const TEXTAREA = `${INPUT} [field-sizing:content] min-h-[4.5rem] resize-y`;
 
 function Section({
   title,
@@ -55,6 +58,7 @@ function Section({
 
 function ModuleSwitch({
   name,
+  value,
   checked,
   onChange,
   icon,
@@ -62,6 +66,7 @@ function ModuleSwitch({
   description,
 }: {
   name: string;
+  value?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   icon: ReactNode;
@@ -81,6 +86,7 @@ function ModuleSwitch({
         type="checkbox"
         role="switch"
         name={name}
+        value={value}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         className="peer sr-only"
@@ -131,7 +137,11 @@ export function RestaurantSettingsForm({
   const existingTranslations = parseTranslationsJson(restaurant.translations);
   const isOwner = role === 'owner';
 
-  const [languagesEnabled, setLanguagesEnabled] = useState(initialSettings.modules.languages);
+  const [languages, setLanguages] = useState<TranslationLocale[]>(initialSettings.languages);
+  const toggleLanguage = (locale: TranslationLocale, on: boolean) =>
+    setLanguages((prev) =>
+      normalizeTranslationLocales(on ? [...prev, locale] : prev.filter((l) => l !== locale)),
+    );
   const [allergensEnabled, setAllergensEnabled] = useState(initialSettings.modules.allergens);
   const [highlightsEnabled, setHighlightsEnabled] = useState(initialSettings.modules.highlights);
   const [hoursEnabled, setHoursEnabled] = useState(initialSettings.modules.hours);
@@ -231,41 +241,29 @@ export function RestaurantSettingsForm({
             )}
           </div>
 
-          <div>
-            <label htmlFor="description" className="block text-sm font-medium text-stone-800">
-              Descrição curta
-            </label>
-            <textarea
-              id="description"
-              name="description"
-              rows={2}
-              defaultValue={restaurant.description ?? ''}
-              placeholder="Ex.: Cozinha portuguesa de temporada."
-              className={TEXTAREA}
-            />
-          </div>
-
-          {languagesEnabled && (
-            <div>
-              <label htmlFor="descriptionEn" className="block text-sm font-medium text-stone-800">
-                Descrição curta em inglês
-              </label>
-              <textarea
-                id="descriptionEn"
-                name="descriptionEn"
-                rows={2}
-                defaultValue={existingTranslations.en?.description ?? ''}
-                placeholder="Ex.: Seasonal Portuguese cooking."
-                className={TEXTAREA}
-              />
-              <p className="mt-1 text-xs text-stone-500">
-                Se ficar vazio, a carta em inglês mostra o texto em português.
-              </p>
-              {state.fieldErrors?.descriptionEn?.[0] && (
-                <p className="mt-1 text-xs text-red-600">{state.fieldErrors.descriptionEn[0]}</p>
-              )}
-            </div>
-          )}
+          <TranslationTabs
+            locales={languages}
+            ptValues={{ description: restaurant.description ?? '' }}
+            translations={existingTranslations}
+            translationError={state.fieldErrors?.translations?.[0]}
+            inputClassName={INPUT}
+            labelClassName="block text-sm font-medium text-stone-800"
+            fields={[
+              {
+                key: 'description',
+                label: 'Descrição curta',
+                multiline: true,
+                placeholder: {
+                  pt: 'Ex.: Cozinha portuguesa de temporada.',
+                  en: 'Ex.: Seasonal Portuguese cooking.',
+                  es: 'Ej.: Cocina portuguesa de temporada.',
+                  fr: 'Ex. : Cuisine portugaise de saison.',
+                  de: 'Z. B.: Saisonale portugiesische Küche.',
+                },
+                error: state.fieldErrors?.description?.[0],
+              },
+            ]}
+          />
         </div>
       </Section>
 
@@ -277,18 +275,53 @@ export function RestaurantSettingsForm({
       </Section>
 
       <Section
+        title="Línguas da carta"
+        description="O português aparece sempre. Ligue as outras línguas em que quer mostrar a carta: os clientes escolhem no botão 🌐 da carta."
+      >
+        <input type="hidden" name="languages_submitted" value="1" />
+        <div className="-my-3.5 divide-y divide-stone-100">
+          <div className="flex items-center gap-3 py-3.5">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FBF6EC] text-[11px] font-bold text-[#B4412A]"
+            >
+              PT
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-stone-900">Português</span>
+              <span className="mt-0.5 block text-xs text-stone-500">Sempre ligado.</span>
+            </span>
+          </div>
+          {TRANSLATION_LOCALES.map((locale) => {
+            const option = getMenuLocaleOption(locale);
+            return (
+              <ModuleSwitch
+                key={locale}
+                name="languages"
+                value={locale}
+                checked={languages.includes(locale)}
+                onChange={(on) => toggleLanguage(locale, on)}
+                icon={<span className="text-[11px] font-bold">{option.short}</span>}
+                title={option.labelPt}
+                description={`Na carta aparece como «${option.label}».`}
+              />
+            );
+          })}
+        </div>
+        <p className="mt-5 flex items-start gap-2 rounded-xl bg-stone-50 px-3.5 py-2.5 text-xs leading-relaxed text-stone-600">
+          <Globe className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B4412A]" aria-hidden="true" />
+          <span>
+            Depois escreva as traduções em «Carta»: em cada prato, escolha a língua no topo do
+            formulário. O que não traduzir aparece em português.
+          </span>
+        </p>
+      </Section>
+
+      <Section
         title="O que aparece na carta"
         description="Ligue só o que precisa. O que está desligado não aparece na carta nem no painel."
       >
         <div className="-my-3.5 divide-y divide-stone-100">
-          <ModuleSwitch
-            name="module_languages"
-            checked={languagesEnabled}
-            onChange={setLanguagesEnabled}
-            icon={<Globe className="h-4 w-4" aria-hidden="true" />}
-            title="Versão em inglês"
-            description="Mostra o botão Português / English e permite escrever os pratos em inglês."
-          />
           <ModuleSwitch
             name="module_allergens"
             checked={allergensEnabled}

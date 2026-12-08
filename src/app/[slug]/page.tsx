@@ -4,7 +4,14 @@ import { cache } from 'react';
 import { PublicMenuView } from '@/components/menu/public-menu-view';
 import { parseRestaurantSettings } from '@/lib/auth/access';
 import { normalizeWeeklySchedule } from '@/lib/modules/hours';
-import { resolveLocalizedField, resolveMenuLocale } from '@/lib/modules/i18n';
+import {
+  getMenuLocaleOption,
+  MENU_UI_STRINGS,
+  menuLocaleHref,
+  menuLocalesFor,
+  resolveLocalizedField,
+  resolveMenuLocale,
+} from '@/lib/modules/i18n';
 import { resolvePhotoDisplayUrl, withPublicDishPhotoUrls } from '@/lib/storage/dish-photos';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { jsonLdScript, restaurantMenuJsonLd } from '@/lib/seo/json-ld';
@@ -42,7 +49,7 @@ export async function generateMetadata({
   }
 
   const settings = parseRestaurantSettings(restaurant.settings);
-  const locale = resolveMenuLocale(resolvedSearchParams.lang, settings.modules.languages);
+  const locale = resolveMenuLocale(resolvedSearchParams.lang, settings.languages);
   const localizedDescription = resolveLocalizedField(
     restaurant.description,
     settings.modules.languages ? restaurant.translations : null,
@@ -51,25 +58,27 @@ export async function generateMetadata({
   );
 
   const ptUrl = buildPublicMenuUrl(restaurant.slug);
-  const enUrl = `${ptUrl}?lang=en`;
+  const localeUrl = menuLocaleHref(ptUrl, locale);
+  const ui = MENU_UI_STRINGS[locale];
+  const pageTitle = `${restaurant.name} — ${ui.menuWord}`;
   const logoUrl = resolvePhotoDisplayUrl(restaurant.logo_path, getSupabaseEnv().url);
 
   return {
     // `absolute` ignora o template do layout raiz ("%s · O Seu Menu").
     title: {
-      absolute: locale === 'en' ? `${restaurant.name} — Menu` : `${restaurant.name} — Ementa`,
+      absolute: pageTitle,
     },
-    description:
-      localizedDescription ??
-      (locale === 'en'
-        ? `Explore the digital menu of ${restaurant.name}.`
-        : `Consulte a carta digital atualizada de ${restaurant.name}.`),
+    description: localizedDescription ?? ui.defaultDescription(restaurant.name),
     alternates: settings.modules.languages
       ? {
-          canonical: locale === 'en' ? enUrl : ptUrl,
+          canonical: localeUrl,
           languages: {
-            'pt-PT': ptUrl,
-            en: enUrl,
+            ...Object.fromEntries(
+              menuLocalesFor(settings.languages).map((code) => [
+                getMenuLocaleOption(code).htmlLang,
+                menuLocaleHref(ptUrl, code),
+              ]),
+            ),
             'x-default': ptUrl,
           },
         }
@@ -78,10 +87,10 @@ export async function generateMetadata({
         },
     openGraph: {
       type: 'website',
-      url: locale === 'en' ? enUrl : ptUrl,
+      url: localeUrl,
       siteName: restaurant.name,
-      title: locale === 'en' ? `${restaurant.name} — Menu` : `${restaurant.name} — Ementa`,
-      locale: locale === 'en' ? 'en_GB' : 'pt_PT',
+      title: pageTitle,
+      locale: getMenuLocaleOption(locale).ogLocale,
       ...(logoUrl ? { images: [{ url: logoUrl, alt: restaurant.name }] } : {}),
     },
     // A demo e as cartas escondidas ficam fora do Google (continuam acessíveis pelo link).
@@ -104,7 +113,7 @@ export default async function PublicMenuPage({ params, searchParams }: PublicMen
   }
 
   const settings = parseRestaurantSettings(restaurant.settings);
-  const locale = resolveMenuLocale(resolvedSearchParams.lang, settings.modules.languages);
+  const locale = resolveMenuLocale(resolvedSearchParams.lang, settings.languages);
 
   const [{ data: categories }, { data: rawDishes }, { data: hoursRows }] = await Promise.all([
     supabase
@@ -159,6 +168,7 @@ export default async function PublicMenuPage({ params, searchParams }: PublicMen
         dishes={dishes}
         logoUrl={logoUrl}
         modules={settings.modules}
+        languages={settings.languages}
         locale={locale}
         weeklySchedule={weeklySchedule}
         isDraftPreview={!restaurant.published}

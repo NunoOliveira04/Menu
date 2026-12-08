@@ -5,6 +5,7 @@ import {
   type RestaurantModules,
   type RestaurantSettings,
 } from '@/types/database';
+import { normalizeTranslationLocales } from '@/lib/modules/i18n';
 
 export interface MembershipRecord {
   restaurant_id: string;
@@ -104,25 +105,31 @@ export function parseRestaurantSettings(raw: Json | null | undefined): Restauran
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       modules: { ...DEFAULT_RESTAURANT_SETTINGS.modules },
+      languages: [],
     };
   }
 
   const record = raw as Record<string, Json | undefined>;
   const rawModules = record.modules;
+  const modulesObj =
+    rawModules && typeof rawModules === 'object' && !Array.isArray(rawModules)
+      ? (rawModules as Record<string, Json | undefined>)
+      : {};
 
-  if (!rawModules || typeof rawModules !== 'object' || Array.isArray(rawModules)) {
-    return {
-      modules: { ...DEFAULT_RESTAURANT_SETTINGS.modules },
-    };
-  }
+  // `languages` (lista) manda quando existe; cartas antigas só têm o interruptor
+  // `modules.languages`, que quer dizer «inglês».
+  const languages = Array.isArray(record.languages)
+    ? normalizeTranslationLocales(record.languages)
+    : modulesObj.languages === true
+      ? (['en'] as RestaurantSettings['languages'])
+      : [];
 
-  const modulesObj = rawModules as Record<string, Json | undefined>;
   const modules: RestaurantModules = {
-    languages: modulesObj.languages === true,
+    languages: languages.length > 0,
     allergens: modulesObj.allergens === true,
     highlights: modulesObj.highlights === true,
     hours: modulesObj.hours === true,
   };
 
-  return { modules };
+  return { modules, languages };
 }

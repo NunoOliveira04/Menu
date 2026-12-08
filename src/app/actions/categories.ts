@@ -4,7 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { parseRestaurantSettings } from '@/lib/auth/access';
 import { getAuthenticatedUser, verifyUserRestaurantAccess } from '@/lib/auth/session';
-import { buildEnglishTranslationsJson } from '@/lib/modules/i18n';
+import {
+  buildTranslationsJson,
+  pickTranslationInputs,
+  readTranslationInputs,
+  TRANSLATION_LOCALES,
+} from '@/lib/modules/i18n';
 import { createClient } from '@/lib/supabase/server';
 import { moveItemInList } from '@/lib/utils/reorder';
 import {
@@ -47,8 +52,7 @@ export async function createCategoryAction(
     restaurantId: formData.get('restaurantId'),
     name: formData.get('name'),
     description: formData.get('description') ?? '',
-    nameEn: formData.get('nameEn') ?? '',
-    descriptionEn: formData.get('descriptionEn') ?? '',
+    translations: readTranslationInputs(formData, TRANSLATION_LOCALES),
   });
 
   if (!parsed.success) {
@@ -75,7 +79,7 @@ export async function createCategoryAction(
     return { status: 'error', message: 'Restaurante não encontrado.' };
   }
 
-  const modules = parseRestaurantSettings(restaurantRow.settings).modules;
+  const settings = parseRestaurantSettings(restaurantRow.settings);
 
   const { data: existing } = await supabase
     .from('categories')
@@ -86,12 +90,13 @@ export async function createCategoryAction(
 
   const nextPosition = existing && existing[0] ? existing[0].position + 1 : 0;
 
-  const translationsPayload = modules.languages
-    ? buildEnglishTranslationsJson(null, {
-        nameEn: parsed.data.nameEn,
-        descriptionEn: parsed.data.descriptionEn,
-      })
-    : {};
+  const translationsPayload =
+    settings.languages.length > 0
+      ? buildTranslationsJson(
+          null,
+          pickTranslationInputs(parsed.data.translations, settings.languages),
+        )
+      : {};
 
   const { error } = await supabase.from('categories').insert({
     restaurant_id: parsed.data.restaurantId,
@@ -123,8 +128,7 @@ export async function updateCategoryAction(
     categoryId: formData.get('categoryId'),
     name: formData.get('name'),
     description: formData.get('description') ?? '',
-    nameEn: formData.get('nameEn') ?? '',
-    descriptionEn: formData.get('descriptionEn') ?? '',
+    translations: readTranslationInputs(formData, TRANSLATION_LOCALES),
   });
 
   if (!parsed.success) {
@@ -167,14 +171,15 @@ export async function updateCategoryAction(
     return { status: 'error', message: 'Categoria não encontrada.' };
   }
 
-  const modules = parseRestaurantSettings(restaurantRow.settings).modules;
+  const settings = parseRestaurantSettings(restaurantRow.settings);
 
-  const nextTranslations = modules.languages
-    ? buildEnglishTranslationsJson(currentCategory.translations, {
-        nameEn: parsed.data.nameEn,
-        descriptionEn: parsed.data.descriptionEn,
-      })
-    : currentCategory.translations;
+  const nextTranslations =
+    settings.languages.length > 0
+      ? buildTranslationsJson(
+          currentCategory.translations,
+          pickTranslationInputs(parsed.data.translations, settings.languages),
+        )
+      : currentCategory.translations;
 
   const { error } = await supabase
     .from('categories')

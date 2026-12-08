@@ -75,9 +75,11 @@ describe('Painel: horário e caixas de texto', () => {
       join(ROOT, 'src/components/dashboard/restaurant-settings-form.tsx'),
       'utf8',
     );
-    expect(settings).toContain('[field-sizing:content]');
-    expect(settings.match(/className=\{TEXTAREA\}/g)).toHaveLength(2);
+    // As descrições (restaurante e pratos) usam as caixas dos separadores de língua.
+    const tabs = readFileSync(join(ROOT, 'src/components/dashboard/translation-tabs.tsx'), 'utf8');
+    expect(tabs).toContain('[field-sizing:content]');
+    expect(settings).toContain('multiline: true');
     const dishes = readFileSync(join(ROOT, 'src/components/dashboard/menu-manager.tsx'), 'utf8');
-    expect(dishes.match(/\[field-sizing:content\]/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(dishes).toContain('multiline: true');
   });
 });

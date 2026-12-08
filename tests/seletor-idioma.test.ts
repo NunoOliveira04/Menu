@@ -28,9 +28,17 @@ describe('Seletor de línguas da carta', () => {
 
   it('é um botão que abre a lista de todas as línguas, escritas na própria língua', () => {
     expect(menu).toContain('aria-expanded={open}');
-    expect(menu).toContain('MENU_LOCALE_OPTIONS.map');
+    // Só mostra as línguas que o restaurante ligou nas Definições.
+    expect(menu).toContain('MENU_LOCALE_OPTIONS.filter((option) => locales.includes(option.code))');
+    expect(view).toContain('locales={menuLocales}');
     expect(MENU_LOCALE_OPTIONS.map((option) => option.code)).toEqual([...MENU_LOCALES]);
-    expect(MENU_LOCALE_OPTIONS.map((option) => option.label)).toEqual(['Português', 'English']);
+    expect(MENU_LOCALE_OPTIONS.map((option) => option.label)).toEqual([
+      'Português',
+      'English',
+      'Español',
+      'Français',
+      'Deutsch',
+    ]);
   });
 
   it('fecha ao tocar fora ou com Esc', () => {
