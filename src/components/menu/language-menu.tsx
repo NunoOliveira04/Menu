@@ -12,11 +12,8 @@ interface LanguageMenuProps {
   /** Línguas ativas do restaurante (português primeiro). */
   locales: readonly MenuLocale[];
   label: string;
-  /**
-   * `header`: em cima à direita, no topo da carta.
-   * `nav`: na ponta da barra das secções; só aparece quando o do topo já saiu do ecrã.
-   */
-  variant: 'header' | 'nav';
+  /** `header`: em cima à direita, no topo da carta. */
+  variant: 'header';
 }
 
 /**
@@ -25,7 +22,6 @@ interface LanguageMenuProps {
  */
 export function LanguageMenu({ slug, current, locales, label, variant }: LanguageMenuProps) {
   const [open, setOpen] = useState(false);
-  const [visible, setVisible] = useState(variant === 'header');
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
@@ -33,21 +29,6 @@ export function LanguageMenu({ slug, current, locales, label, variant }: Languag
     short: current.toUpperCase(),
     label: current,
   };
-
-  // O da barra só aparece quando o do topo deixa de se ver (para não haver dois ao mesmo tempo).
-  useEffect(() => {
-    if (variant !== 'nav') return;
-    const headerMenu = document.querySelector('[data-lang-menu="header"]');
-    if (!headerMenu) {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      setVisible(!entry?.isIntersecting);
-    });
-    observer.observe(headerMenu);
-    return () => observer.disconnect();
-  }, [variant]);
 
   // Fecha ao tocar fora ou com Esc.
   useEffect(() => {
@@ -68,12 +49,6 @@ export function LanguageMenu({ slug, current, locales, label, variant }: Languag
       document.removeEventListener('keydown', handleKey);
     };
   }, [open]);
-
-  useEffect(() => {
-    if (!visible) setOpen(false);
-  }, [visible]);
-
-  if (!visible) return null;
 
   return (
     <div ref={rootRef} className={`menu-lang menu-lang--${variant}`} data-lang-menu={variant}>

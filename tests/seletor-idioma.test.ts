@@ -21,9 +21,9 @@ describe('Seletor de línguas da carta', () => {
     expect(ruleBody('.menu-lang--header')).toMatch(/margin:\s*20px 16px 0 auto/);
   });
 
-  it('também aparece na ponta da barra das secções (para mudar a meio da carta)', () => {
-    expect(view).toContain('variant="nav"');
-    expect(menu).toContain('[data-lang-menu="header"]');
+  it('não vai para a barra das secções ao fazer scroll', () => {
+    expect(view).not.toContain('variant="nav"');
+    expect(menu).not.toContain('variant === \'nav\'');
   });
 
   it('é um botão que abre a lista de todas as línguas, escritas na própria língua', () => {
