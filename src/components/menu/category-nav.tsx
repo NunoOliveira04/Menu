@@ -35,7 +35,8 @@ export function CategoryNav({ items, label }: CategoryNavProps) {
     let frame = 0;
     function update() {
       frame = 0;
-      const line = (navRef.current?.offsetHeight ?? 60) + 40;
+      // A categoria muda quando o título chega a 40% da altura do ecrã (nunca acima da barra).
+      const line = Math.max((navRef.current?.offsetHeight ?? 60) + 40, window.innerHeight * 0.4);
       const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
       let current = elements[0];
       for (const element of elements) {
