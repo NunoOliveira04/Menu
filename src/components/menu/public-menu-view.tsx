@@ -298,12 +298,15 @@ export function PublicMenuView({
                             )}
                             <div className="menu-dish-line">
                               <h3 className="menu-dish-name">{dishName}</h3>
-                              <p
-                                className="menu-price"
-                                aria-label={`${ui.priceAriaPrefix}: ${formatPriceCents(dish.price_cents)}`}
-                              >
-                                {formatPriceCents(dish.price_cents)}
-                              </p>
+                              {/* Preço a 0 = «preço segundo o mercado»: não se mostra «0,00 €»; o texto vai na descrição. */}
+                              {dish.price_cents > 0 && (
+                                <p
+                                  className="menu-price"
+                                  aria-label={`${ui.priceAriaPrefix}: ${formatPriceCents(dish.price_cents)}`}
+                                >
+                                  {formatPriceCents(dish.price_cents)}
+                                </p>
+                              )}
                             </div>
                             {/* Esgotado: texto simples (sem selo), junto com o preço riscado e a foto esbatida. */}
                             {!dish.available && (

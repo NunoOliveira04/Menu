@@ -60,6 +60,14 @@ export const MENU_LOCALE_OPTIONS: readonly MenuLocaleOption[] = [
     htmlLang: 'de',
     ogLocale: 'de_DE',
   },
+  {
+    code: 'it',
+    short: 'IT',
+    label: 'Italiano',
+    labelPt: 'Italiano',
+    htmlLang: 'it',
+    ogLocale: 'it_IT',
+  },
 ];
 
 export const MENU_LOCALES: readonly MenuLocale[] = MENU_LOCALE_OPTIONS.map((o) => o.code);
@@ -510,5 +518,35 @@ export const MENU_UI_STRINGS: Record<MenuLocale, MenuUiDictionary> = {
     vatIncluded: 'Inklusive MwSt. zum gesetzlichen Satz.',
     menuWord: 'Speisekarte',
     defaultDescription: (name) => `Entdecken Sie die digitale Speisekarte von ${name}.`,
+  },
+  it: {
+    skipToMenu: 'Vai al menu',
+    draftBanner:
+      'Anteprima della bozza — visibile solo ai membri del ristorante. Attiva la pubblicazione nel pannello per renderla pubblica.',
+    languageSelectorLabel: 'Scegli la lingua del menu',
+    categoriesNavLabel: 'Sezioni del menu',
+    emptyMenuTitle: 'Il nostro menu è in preparazione.',
+    emptyMenuSubtitle: 'Torna a trovarci tra poco.',
+    priceAriaPrefix: 'Prezzo',
+    unavailableBadge: 'Esaurito oggi',
+    photoAltPrefix: 'Foto di',
+    photoOpenLabel: 'Vedi la foto',
+    logoAltSuffix: 'logo',
+    allergensButton: 'Allergeni',
+    allergensClose: 'Chiudi',
+    houseBadge: 'Della casa',
+    recommendedBadge: 'Consigliato',
+    newBadge: 'Novità',
+    allergensLegendTitle: 'Allergeni',
+    allergensLegendNote:
+      'In caso di allergie o intolleranze alimentari, chiedi sempre al nostro personale prima di ordinare.',
+    hoursTitle: 'Orari',
+    openNowBadge: 'Aperto ora',
+    closedNowBadge: 'Chiuso ora',
+    closedDayLabel: 'Chiuso',
+    timezoneNote: 'Ora del Portogallo continentale',
+    vatIncluded: 'IVA inclusa all’aliquota di legge in vigore.',
+    menuWord: 'Menu',
+    defaultDescription: (name) => `Scopri il menu digitale di ${name}.`,
   },
 };

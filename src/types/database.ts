@@ -2,7 +2,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type RestaurantStyle = 'classico' | 'moderno' | 'escuro';
 export type RestaurantMemberRole = 'owner' | 'manager' | 'editor';
-export type MenuLocale = 'pt' | 'en' | 'es' | 'fr' | 'de';
+export type MenuLocale = 'pt' | 'en' | 'es' | 'fr' | 'de' | 'it';
 /** Línguas para as quais se escreve tradução (o português é sempre a língua base). */
 export type TranslationLocale = Exclude<MenuLocale, 'pt'>;
 export type DishHighlight = 'featured' | 'recommended' | 'new';

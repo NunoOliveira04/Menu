@@ -22,6 +22,7 @@ export const WEEKDAY_LABELS: Record<MenuLocale, readonly string[]> = {
   es: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
   fr: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
   de: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+  it: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'],
 };
 
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -264,6 +265,11 @@ export function formatNextOpening(next: NextOpening, locale: MenuLocale): string
     if (next.daysFromToday === 0) return `öffnet um ${t} Uhr`;
     if (next.daysFromToday === 1) return `öffnet morgen um ${t} Uhr`;
     return `öffnet ${day} um ${t} Uhr`;
+  }
+  if (locale === 'it') {
+    if (next.daysFromToday === 0) return `apre alle ${t}`;
+    if (next.daysFromToday === 1) return `apre domani alle ${t}`;
+    return `apre ${day.toLowerCase()} alle ${t}`;
   }
   if (next.daysFromToday === 0) return `abre às ${next.time}`;
   if (next.daysFromToday === 1) return `abre amanhã às ${next.time}`;

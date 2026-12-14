@@ -38,6 +38,7 @@ describe('Seletor de línguas da carta', () => {
       'Español',
       'Français',
       'Deutsch',
+      'Italiano',
     ]);
   });
 
