@@ -14,6 +14,7 @@ export const DISH_HIGHLIGHTS: readonly HighlightDefinition[] = [
       es: 'De la casa',
       fr: 'Maison',
       de: 'Hausgericht',
+      it: 'Della casa',
     },
   },
   {
@@ -24,11 +25,12 @@ export const DISH_HIGHLIGHTS: readonly HighlightDefinition[] = [
       es: 'Recomendado',
       fr: 'Recommandé',
       de: 'Empfohlen',
+      it: 'Consigliato',
     },
   },
   {
     code: 'new',
-    label: { pt: 'Novo', en: 'New', es: 'Nuevo', fr: 'Nouveau', de: 'Neu' },
+    label: { pt: 'Novo', en: 'New', es: 'Nuevo', fr: 'Nouveau', de: 'Neu', it: 'Novità' },
   },
 ] as const;
 

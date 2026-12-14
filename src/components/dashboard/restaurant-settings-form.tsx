@@ -259,6 +259,7 @@ export function RestaurantSettingsForm({
                   es: 'Ej.: Cocina portuguesa de temporada.',
                   fr: 'Ex. : Cuisine portugaise de saison.',
                   de: 'Z. B.: Saisonale portugiesische Küche.',
+                  it: 'Es.: Cucina portoghese di stagione.',
                 },
                 error: state.fieldErrors?.description?.[0],
               },

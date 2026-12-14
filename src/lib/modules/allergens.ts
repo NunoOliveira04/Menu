@@ -21,6 +21,7 @@ export const EU_ALLERGENS: readonly EuAllergenDefinition[] = [
       es: 'Cereales con gluten',
       fr: 'Céréales contenant du gluten',
       de: 'Glutenhaltiges Getreide',
+      it: 'Cereali contenenti glutine',
     },
   },
   {
@@ -33,31 +34,32 @@ export const EU_ALLERGENS: readonly EuAllergenDefinition[] = [
       es: 'Crustáceos',
       fr: 'Crustacés',
       de: 'Krebstiere',
+      it: 'Crostacei',
     },
   },
   {
     code: 'eggs',
     shortCode: 'OVO',
     number: 3,
-    label: { pt: 'Ovos', en: 'Eggs', es: 'Huevos', fr: 'Œufs', de: 'Eier' },
+    label: { pt: 'Ovos', en: 'Eggs', es: 'Huevos', fr: 'Œufs', de: 'Eier', it: 'Uova' },
   },
   {
     code: 'fish',
     shortCode: 'PEI',
     number: 4,
-    label: { pt: 'Peixes', en: 'Fish', es: 'Pescado', fr: 'Poissons', de: 'Fisch' },
+    label: { pt: 'Peixes', en: 'Fish', es: 'Pescado', fr: 'Poissons', de: 'Fisch', it: 'Pesce' },
   },
   {
     code: 'peanuts',
     shortCode: 'AME',
     number: 5,
-    label: { pt: 'Amendoins', en: 'Peanuts', es: 'Cacahuetes', fr: 'Arachides', de: 'Erdnüsse' },
+    label: { pt: 'Amendoins', en: 'Peanuts', es: 'Cacahuetes', fr: 'Arachides', de: 'Erdnüsse', it: 'Arachidi' },
   },
   {
     code: 'soybeans',
     shortCode: 'SOJ',
     number: 6,
-    label: { pt: 'Soja', en: 'Soybeans', es: 'Soja', fr: 'Soja', de: 'Soja' },
+    label: { pt: 'Soja', en: 'Soybeans', es: 'Soja', fr: 'Soja', de: 'Soja', it: 'Soia' },
   },
   {
     code: 'milk',
@@ -69,6 +71,7 @@ export const EU_ALLERGENS: readonly EuAllergenDefinition[] = [
       es: 'Leche / Lactosa',
       fr: 'Lait / Lactose',
       de: 'Milch / Laktose',
+      it: 'Latte / lattosio',
     },
   },
   {
@@ -81,19 +84,20 @@ export const EU_ALLERGENS: readonly EuAllergenDefinition[] = [
       es: 'Frutos de cáscara',
       fr: 'Fruits à coque',
       de: 'Schalenfrüchte',
+      it: 'Frutta a guscio',
     },
   },
   {
     code: 'celery',
     shortCode: 'AIP',
     number: 9,
-    label: { pt: 'Aipo', en: 'Celery', es: 'Apio', fr: 'Céleri', de: 'Sellerie' },
+    label: { pt: 'Aipo', en: 'Celery', es: 'Apio', fr: 'Céleri', de: 'Sellerie', it: 'Sedano' },
   },
   {
     code: 'mustard',
     shortCode: 'MOS',
     number: 10,
-    label: { pt: 'Mostarda', en: 'Mustard', es: 'Mostaza', fr: 'Moutarde', de: 'Senf' },
+    label: { pt: 'Mostarda', en: 'Mustard', es: 'Mostaza', fr: 'Moutarde', de: 'Senf', it: 'Senape' },
   },
   {
     code: 'sesame',
@@ -105,6 +109,7 @@ export const EU_ALLERGENS: readonly EuAllergenDefinition[] = [
       es: 'Granos de sésamo',
       fr: 'Graines de sésame',
       de: 'Sesamsamen',
+      it: 'Semi di sesamo',
     },
   },
   {
@@ -117,19 +122,20 @@ export const EU_ALLERGENS: readonly EuAllergenDefinition[] = [
       es: 'Dióxido de azufre y sulfitos',
       fr: 'Anhydride sulfureux et sulfites',
       de: 'Schwefeldioxid und Sulfite',
+      it: 'Anidride solforosa e solfiti',
     },
   },
   {
     code: 'lupin',
     shortCode: 'TRE',
     number: 13,
-    label: { pt: 'Tremoço', en: 'Lupin', es: 'Altramuces', fr: 'Lupin', de: 'Lupinen' },
+    label: { pt: 'Tremoço', en: 'Lupin', es: 'Altramuces', fr: 'Lupin', de: 'Lupinen', it: 'Lupini' },
   },
   {
     code: 'molluscs',
     shortCode: 'MOL',
     number: 14,
-    label: { pt: 'Moluscos', en: 'Molluscs', es: 'Moluscos', fr: 'Mollusques', de: 'Weichtiere' },
+    label: { pt: 'Moluscos', en: 'Molluscs', es: 'Moluscos', fr: 'Mollusques', de: 'Weichtiere', it: 'Molluschi' },
   },
 ] as const;
 
