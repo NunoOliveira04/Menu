@@ -162,10 +162,6 @@
   margin: 20px 16px 0 auto;
 }
 
-.menu-lang--nav {
-  padding: 0 16px 0 4px;
-}
-
 .menu-lang-button {
   display: inline-flex;
   min-height: 44px;
@@ -183,11 +179,6 @@
   box-shadow: var(--card-shadow);
   backdrop-filter: blur(6px);
   cursor: pointer;
-}
-
-.menu-lang--nav .menu-lang-button {
-  min-height: 40px;
-  box-shadow: none;
 }
 
 .menu-lang-icon {
@@ -221,10 +212,6 @@
   box-shadow:
     var(--card-shadow),
     0 18px 40px -16px rgba(0, 0, 0, 0.35);
-}
-
-.menu-lang--nav .menu-lang-list {
-  right: 16px;
 }
 
 .menu-lang-list a {

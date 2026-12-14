@@ -186,18 +186,6 @@ export function PublicMenuView({
           anchor: categoryAnchors.get(category.id) ?? category.id,
           name: localizedName,
         }))}
-        end={
-          hasLanguages ? (
-            <LanguageMenu
-              key="lang-nav"
-              slug={restaurant.slug}
-              current={effectiveLocale}
-              locales={menuLocales}
-              label={ui.languageSelectorLabel}
-              variant="nav"
-            />
-          ) : null
-        }
       />
 
       <main id="ementa-conteudo" className="menu-main">
