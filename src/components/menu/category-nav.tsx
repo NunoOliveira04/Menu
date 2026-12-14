@@ -16,10 +16,13 @@ interface CategoryNavProps {
 export function CategoryNav({ items, label }: CategoryNavProps) {
   const [activeAnchor, setActiveAnchor] = useState(items[0]?.anchor ?? '');
   const listRef = useRef<HTMLUListElement>(null);
+  const navRef = useRef<HTMLDivElement>(null);
   // A barra abre sempre no início: só acompanha a categoria ativa depois de a pessoa mexer na carta.
   const followActive = useRef(false);
   const signature = items.map((item) => item.anchor).join('|');
 
+  // A categoria ativa é a última secção cujo topo já passou da barra (funciona com secções
+  // curtas ou longas, ao contrário de medir quanto de cada secção se vê).
   useEffect(() => {
     const elements = items
       .map((item) => document.getElementById(item.anchor))
@@ -29,20 +32,36 @@ export function CategoryNav({ items, label }: CategoryNavProps) {
       return;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target.id) {
-          setActiveAnchor(visible.target.id);
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const line = (navRef.current?.offsetHeight ?? 60) + 40;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      let current = elements[0];
+      for (const element of elements) {
+        if (element.getBoundingClientRect().top <= line) {
+          current = element;
         }
-      },
-      { rootMargin: '-18% 0px -62% 0px', threshold: [0.15, 0.4, 0.7] },
-    );
+      }
+      if (atBottom && window.scrollY > 0) {
+        current = elements[elements.length - 1];
+      }
+      if (current) setActiveAnchor(current.id);
+    }
+    function onScroll() {
+      followActive.current = true;
+      if (!frame) {
+        frame = window.requestAnimationFrame(update);
+      }
+    }
 
-    elements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [items, signature]);
 
   useEffect(() => {
@@ -51,19 +70,24 @@ export function CategoryNav({ items, label }: CategoryNavProps) {
     if (!list || !current || !followActive.current) {
       return;
     }
-    // Centra a categoria ativa só na barra (sem mexer no scroll da página).
+    // Só mexe na barra se a categoria ativa não se vê toda, e o mínimo possível
+    // (sem mexer no scroll da página).
+    const padStart = 16;
+    const padEnd = 48; // inclui o esbatido da ponta direita
+    const left = current.offsetLeft;
+    const right = left + current.offsetWidth;
+    let target = list.scrollLeft;
+    if (left < list.scrollLeft + padStart) {
+      target = left - padStart;
+    } else if (right > list.scrollLeft + list.clientWidth - padEnd) {
+      target = right - list.clientWidth + padEnd;
+    }
+    if (target === list.scrollLeft) {
+      return;
+    }
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const target = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
     list.scrollTo({ left: Math.max(0, target), behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [activeAnchor]);
-
-  useEffect(() => {
-    const enable = () => {
-      followActive.current = true;
-    };
-    window.addEventListener('scroll', enable, { once: true, passive: true });
-    return () => window.removeEventListener('scroll', enable);
-  }, []);
 
   // Faz scroll até à secção sem acrescentar `#...` ao endereço da carta.
   function handleClick(event: MouseEvent<HTMLAnchorElement>, anchor: string) {
@@ -86,7 +110,7 @@ export function CategoryNav({ items, label }: CategoryNavProps) {
   }
 
   return (
-    <div className="menu-nav">
+    <div ref={navRef} className="menu-nav">
       <div className="menu-nav-row">
         <nav aria-label={label} className="menu-nav-inner">
           <ul ref={listRef} className="menu-nav-scroll no-scrollbar">
